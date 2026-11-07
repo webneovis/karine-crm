@@ -182,7 +182,7 @@ export function AppointmentDialog({
                 <SelectValue placeholder="Выберите клиента" />
               </SelectTrigger>
               <SelectContent>
-                {clients.map((c) => (
+                {clients.filter((c) => c.is_active || c.id === clientId).map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.first_name} {c.last_name ?? ""} · {c.phone}
                   </SelectItem>
