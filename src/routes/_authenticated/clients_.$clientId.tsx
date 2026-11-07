@@ -34,11 +34,11 @@ function BackButton() {
   return (
     <Button
       asChild
-      variant="ghost"
-      size="sm"
-      className="mb-4 -ml-2 h-9 gap-2 px-2 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+      variant="outline"
+      size="icon"
+      className="mb-4 rounded-md text-muted-foreground transition-colors duration-200 motion-reduce:transition-none hover:text-foreground"
     >
-      <Link to="/clients"><ArrowLeft className="size-4" strokeWidth={1.5} />К списку клиентов</Link>
+      <Link to="/clients" aria-label="К списку клиентов" title="К списку клиентов"><ArrowLeft className="size-4" strokeWidth={1.5} /></Link>
     </Button>
   );
 }
@@ -82,7 +82,7 @@ function ClientPage() {
         <div className="flex min-w-0 items-center gap-3 md:gap-4">
         <ClientAvatar photo={client.photo_url} name={initials(client.first_name, client.last_name)} className="size-16 shrink-0" />
         <div className="min-w-0 flex-1">
-          <h1 className="break-words text-xl font-semibold [overflow-wrap:anywhere]">{client.first_name} {client.last_name}</h1>
+          <h1 className="truncate text-xl font-semibold" title={[client.first_name, client.last_name].filter(Boolean).join(" ")}>{client.first_name} {client.last_name}</h1>
         </div>
         </div>
         <div className="flex shrink-0 gap-1">
