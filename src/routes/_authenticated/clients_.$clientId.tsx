@@ -88,7 +88,7 @@ function ClientPage() {
         <div className="flex shrink-0 gap-1">
           <Button variant="outline" size="icon" aria-label="Редактировать" onClick={() => setEditOpen(true)}><Pencil className="size-4" /></Button>
           <ConfirmDialog
-            trigger={<Button variant="outline" size="icon" aria-label="Удалить"><Trash2 className="size-4" /></Button>}
+            trigger={<Button variant="outline" size="icon" aria-label="Удалить" className="text-destructive hover:text-destructive"><Trash2 className="size-4" /></Button>}
             title="Удалить клиента?"
             description="Все записи клиента также будут удалены."
             destructive
