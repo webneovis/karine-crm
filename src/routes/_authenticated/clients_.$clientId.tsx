@@ -80,9 +80,9 @@ function ClientPage() {
       <section aria-label="Контакты клиента" className="mb-4 border-b border-border pb-5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:gap-4">
         <div className="flex min-w-0 items-center gap-3 md:gap-4">
-        <ClientAvatar photo={client.photo_url} name={initials(client.first_name, client.last_name)} className="size-16 shrink-0" />
+        <ClientAvatar photo={client.photo_url} name={initials(client.first_name, client.last_name)} className="size-16 shrink-0" inactive={!client.is_active} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-semibold" title={[client.first_name, client.last_name].filter(Boolean).join(" ")}>{client.first_name} {client.last_name}</h1>
+          <h1 className={`truncate text-xl font-semibold ${client.is_active ? "" : "text-muted-foreground"}`} title={[client.first_name, client.last_name].filter(Boolean).join(" ")}>{client.first_name} {client.last_name}</h1>
         </div>
         </div>
         <div className="flex shrink-0 gap-1">

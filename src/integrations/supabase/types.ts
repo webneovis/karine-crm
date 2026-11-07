@@ -135,6 +135,7 @@ export type Database = {
           first_name: string
           id: string
           instagram: string | null
+          is_active: boolean
           lash_type: Database["public"]["Enums"]["lash_type"] | null
           last_name: string | null
           notes: string | null
@@ -150,6 +151,7 @@ export type Database = {
           first_name: string
           id?: string
           instagram?: string | null
+          is_active?: boolean
           lash_type?: Database["public"]["Enums"]["lash_type"] | null
           last_name?: string | null
           notes?: string | null
@@ -165,6 +167,7 @@ export type Database = {
           first_name?: string
           id?: string
           instagram?: string | null
+          is_active?: boolean
           lash_type?: Database["public"]["Enums"]["lash_type"] | null
           last_name?: string | null
           notes?: string | null

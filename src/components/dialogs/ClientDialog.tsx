@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -32,6 +33,7 @@ const EMPTY = {
   notes: "",
   lash_type: "" as LashType | "",
   photo_url: null as string | null,
+  is_active: true,
 };
 
 export function ClientDialog({
@@ -60,6 +62,7 @@ export function ClientDialog({
         notes: client.notes ?? "",
         lash_type: client.lash_type ?? "",
         photo_url: client.photo_url,
+        is_active: client.is_active ?? true,
       });
     } else {
       setForm(EMPTY);
@@ -100,6 +103,7 @@ export function ClientDialog({
         notes: form.notes.trim() || null,
         lash_type: form.lash_type ? (form.lash_type as LashType) : null,
         photo_url: form.photo_url,
+        is_active: form.is_active,
       });
       toast.success(client ? "Клиент обновлён" : "Клиент добавлен");
       onOpenChange(false);
@@ -227,6 +231,19 @@ export function ClientDialog({
               value={form.notes}
               placeholder="Аллергии, предпочтения, особенности…"
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+            />
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-border px-4 py-3">
+            <div>
+              <p className="text-sm font-medium">Активный клиент</p>
+              <p className="text-xs text-muted-foreground">
+                Неактивные клиенты не предлагаются при создании записи
+              </p>
+            </div>
+            <Switch
+              checked={form.is_active}
+              onCheckedChange={(v) => setForm((f) => ({ ...f, is_active: v }))}
             />
           </div>
         </div>

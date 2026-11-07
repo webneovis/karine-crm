@@ -8,6 +8,7 @@ import { ClientDialog } from "@/components/dialogs/ClientDialog";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { useClients } from "@/lib/api";
 import { initials } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/clients")({
   validateSearch: (search: Record<string, unknown>): { q?: string } =>
@@ -54,16 +55,17 @@ function ClientsPage() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {filtered.map((c) => {
           const nick = clientNick(c);
+          const inactive = !c.is_active;
           return (
             <Link
               key={c.id}
               to="/clients/$clientId"
               params={{ clientId: c.id }}
-              className="surface flex items-center gap-3 rounded-xl p-4 transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn("surface flex items-center gap-3 rounded-xl p-4 transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", inactive && "border-dashed border-muted-foreground/30")}
             >
-              <ClientAvatar photo={c.photo_url} name={initials(c.first_name, c.last_name)} className="size-12" />
+              <ClientAvatar photo={c.photo_url} name={initials(c.first_name, c.last_name)} className="size-12" inactive={inactive} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold">{c.first_name} {c.last_name}</p>
+                <p className={cn("truncate text-base font-semibold", inactive && "text-muted-foreground")}>{c.first_name} {c.last_name}</p>
                 {(nick || c.phone) && (
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     {c.phone && <span className="truncate tabular-nums">{c.phone}</span>}
