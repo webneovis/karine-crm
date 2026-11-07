@@ -1,0 +1,111 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { breakTimeError, calendarDayKind, calendarDays, groupCalendarAppointments, moveCalendar, toggleWorkDay, workHoursError } from "./calendar";
+import { toDayKey } from "./format";
+import type { AppointmentFull, WorkDay } from "./types";
+
+describe("calendar rules", () => {
+  test("has day, week and month ranges", () => {
+    const date = new Date(2026, 9, 21);
+    assert.deepEqual(calendarDays(date, "day").map(toDayKey), ["2026-10-21"]);
+    const week = calendarDays(date, "week");
+    assert.equal(week.length, 7);
+    assert.equal(toDayKey(week[0] ?? date), "2026-10-19");
+    assert.equal(toDayKey(week[6] ?? date), "2026-10-25");
+    assert.equal(calendarDays(date, "month").length, 42);
+  });
+
+  test("distinguishes saved working and nonworking dates without inventing a schedule", () => {
+    const schedule = [{ day: "2026-10-19", is_working: true }, { day: "2026-10-20", is_working: false }];
+    assert.equal(calendarDayKind("2026-10-19", schedule), "working");
+    assert.equal(calendarDayKind("2026-10-20", schedule), "off");
+    assert.equal(calendarDayKind("2026-10-21", schedule), "unscheduled");
+  });
+
+  test("first toggle changes unset to working", () => {
+    assert.equal(calendarDayKind("2026-11-01", []), "unscheduled");
+    assert.equal(toggleWorkDay("2026-11-01", []).is_working, true);
+  });
+
+  test("working toggles to off and off toggles back to working", () => {
+    const day = toggleWorkDay("2026-11-01", []);
+    const off = toggleWorkDay(day.day, [day as WorkDay]);
+    assert.equal(off.is_working, false);
+    assert.equal(toggleWorkDay(day.day, [off as WorkDay]).is_working, true);
+  });
+
+  test("toggles preserve hours and breaks without changing another day", () => {
+    const schedule = [
+      { day: "2026-11-01", is_working: true, start_time: "08:30:00", end_time: "17:45:00", break_start: "12:00:00", break_end: "12:30:00" },
+      { day: "2026-11-02", is_working: false },
+    ] as WorkDay[];
+    const before = structuredClone(schedule);
+    assert.deepEqual(toggleWorkDay("2026-11-01", schedule), { ...schedule[0], is_working: false });
+    assert.deepEqual(schedule, before);
+    assert.equal(calendarDayKind("2026-11-02", schedule), "off");
+    assert.equal(calendarDayKind("2026-11-03", schedule), "unscheduled");
+  });
+
+  test("month grid aligns Mondays and includes every November date", () => {
+    const dates = calendarDays(new Date(2026, 10, 1), "month");
+    assert.equal(dates[0]?.getDay(), 1);
+    assert.equal(toDayKey(dates[0] ?? new Date()), "2026-10-26");
+    assert.equal(dates.filter((day) => day.getMonth() === 10).length, 30);
+  });
+
+  test("month navigation crosses years in both directions", () => {
+    assert.equal(toDayKey(moveCalendar(new Date(2026, 11, 1), "month", 1)), "2027-01-01");
+    assert.equal(toDayKey(moveCalendar(new Date(2027, 0, 1), "month", -1)), "2026-12-01");
+  });
+
+  test("counts only calendar appointments and sorts selected-day details by time", () => {
+    const appointments = [
+      { id: "late", starts_at: new Date(2026, 9, 19, 14).toISOString(), status: "planned" },
+      { id: "early", starts_at: new Date(2026, 9, 19, 10).toISOString(), status: "completed" },
+      { id: "cancelled", starts_at: new Date(2026, 9, 19, 12).toISOString(), status: "cancelled_by_master" },
+      { id: "client-cancelled", starts_at: new Date(2026, 9, 19, 13).toISOString(), status: "cancelled_by_client" },
+      { id: "rescheduled", starts_at: new Date(2026, 9, 19, 15).toISOString(), status: "rescheduled" },
+      { id: "next", starts_at: new Date(2026, 9, 20, 10).toISOString(), status: "completed" },
+    ] as AppointmentFull[];
+    const days = groupCalendarAppointments(appointments);
+    assert.deepEqual(days.get("2026-10-19")?.map((appointment) => appointment.id), ["early", "late"]);
+    assert.equal(days.get("2026-10-20")?.length, 1);
+    assert.equal(days.has("2026-10-21"), false);
+  });
+
+  test("moves each view by its period and clamps month ends", () => {
+    const date = new Date(2026, 0, 31);
+    assert.equal(toDayKey(moveCalendar(date, "day", 1)), "2026-02-01");
+    assert.equal(toDayKey(moveCalendar(date, "week", -1)), "2026-01-24");
+    assert.equal(toDayKey(moveCalendar(date, "month", 1)), "2026-02-28");
+  });
+});
+import { timelinePosition } from "./calendar";
+
+describe("schedule validators", () => {
+  test("work hours require start before end", () => {
+    assert.equal(workHoursError("10:00", "19:00"), null);
+    assert.equal(workHoursError("19:00", "10:00"), "Время окончания должно быть позже времени начала.");
+    assert.equal(workHoursError("10:00", "10:00"), "Время окончания должно быть позже времени начала.");
+    assert.equal(workHoursError("", "19:00"), "Укажите время начала и окончания рабочего дня.");
+  });
+
+  test("breaks stay inside work hours and never overlap", () => {
+    assert.equal(breakTimeError("13:00", "14:00", "10:00", "19:00", []), null);
+    assert.equal(breakTimeError("14:00", "13:00", "10:00", "19:00", []), "Время окончания перерыва должно быть позже времени начала.");
+    assert.equal(breakTimeError("09:00", "10:30", "10:00", "19:00", []), "Перерыв должен быть в пределах рабочих часов.");
+    assert.equal(breakTimeError("18:30", "20:00", "10:00", "19:00", []), "Перерыв должен быть в пределах рабочих часов.");
+    const others = [{ start_time: "13:00", end_time: "14:00" }];
+    assert.equal(breakTimeError("13:30", "15:00", "10:00", "19:00", others), "Перерыв пересекается с другим перерывом.");
+    assert.equal(breakTimeError("14:00", "15:00", "10:00", "19:00", others), null);
+  });
+});
+
+describe("daily timeline", () => {
+  test("13:26 sits proportionally between 13:00 and 14:00 and hides outside hours", () => {
+    const pos = timelinePosition(13 * 60 + 26, 9 * 60, 18 * 60);
+    assert.ok(pos !== null && Math.abs(pos - (266 / 540)) < 1e-9);
+    assert.equal(timelinePosition(8 * 60, 9 * 60, 18 * 60), null);
+    assert.equal(timelinePosition(19 * 60, 9 * 60, 18 * 60), null);
+  });
+});

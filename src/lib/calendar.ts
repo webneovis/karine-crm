@@ -1,0 +1,102 @@
+import { addMonths } from "date-fns";
+import { addDays, startOfMonth, startOfWeek, timeToMinutes, toDayKey } from "./format";
+import type { AppointmentFull, WorkDay } from "./types";
+import { isCalendarAppointment } from "./appointment-status";
+
+export type CalendarView = "day" | "week" | "month";
+
+export function calendarDays(date: Date, view: CalendarView): Date[] {
+  if (view === "day") return [date];
+  const start = startOfWeek(view === "month" ? startOfMonth(date) : date);
+  return Array.from({ length: view === "month" ? 42 : 7 }, (_, i) => addDays(start, i));
+}
+
+export function moveCalendar(date: Date, view: CalendarView, direction: number): Date {
+  return view === "month" ? addMonths(date, direction) : addDays(date, direction * (view === "week" ? 7 : 1));
+}
+
+export function groupCalendarAppointments(appointments: AppointmentFull[]) {
+  const map = new Map<string, AppointmentFull[]>();
+  for (const appointment of appointments) {
+    if (!isCalendarAppointment(appointment.status)) continue;
+    const key = toDayKey(new Date(appointment.starts_at));
+    const list = map.get(key) ?? [];
+    list.push(appointment);
+    map.set(key, list);
+  }
+  for (const list of map.values()) list.sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
+  return map;
+}
+
+export function calendarDayKind(day: string, workDays: Pick<WorkDay, "day" | "is_working">[]) {
+  const schedule = workDays.find((entry) => entry.day === day);
+  return schedule ? (schedule.is_working ? "working" : "off") : "unscheduled";
+}
+
+/** Toggle only this day's state, preserving any saved hours and breaks. */
+export function toggleWorkDay(day: string, workDays: WorkDay[]) {
+  const saved = workDays.find((entry) => entry.day === day);
+  return {
+    day,
+    is_working: saved ? !saved.is_working : true,
+    start_time: saved?.start_time ?? "10:00",
+    end_time: saved?.end_time ?? "19:00",
+    break_start: saved?.break_start ?? null,
+    break_end: saved?.break_end ?? null,
+  };
+}
+/** Ошибка интервала рабочих часов или null, если интервал корректен. */
+export function workHoursError(start: string, end: string): string | null {
+  if (!start || !end) return "Укажите время начала и окончания рабочего дня.";
+  if (timeToMinutes(end) <= timeToMinutes(start)) return "Время окончания должно быть позже времени начала.";
+  return null;
+}
+
+/** Ошибка перерыва или null: конец позже начала, внутри рабочих часов, без пересечений. */
+export function breakTimeError(
+  start: string,
+  end: string,
+  workStart: string,
+  workEnd: string,
+  others: Array<{ start_time: string; end_time: string }>,
+): string | null {
+  if (!start || !end) return "Укажите время начала и окончания перерыва.";
+  const s = timeToMinutes(start);
+  const e = timeToMinutes(end);
+  if (e <= s) return "Время окончания перерыва должно быть позже времени начала.";
+  if (s < timeToMinutes(workStart) || e > timeToMinutes(workEnd)) return "Перерыв должен быть в пределах рабочих часов.";
+  for (const other of others) {
+    if (s < timeToMinutes(other.end_time) && e > timeToMinutes(other.start_time)) return "Перерыв пересекается с другим перерывом.";
+  }
+  return null;
+}
+
+/** Position (0..1) of a minute mark inside a working range, or null when outside it. */
+export function timelinePosition(minute: number, startMin: number, endMin: number): number | null {
+  if (endMin <= startMin || minute < startMin || minute > endMin) return null;
+  return (minute - startMin) / (endMin - startMin);
+}
+
+/** Appointments that occupy time on the daily timeline (cancelled/archived excluded). */
+export function timelineAppointments(appointments: AppointmentFull[], dayKey: string) {
+  return groupCalendarAppointments(appointments).get(dayKey) ?? [];
+}
+
+/** Next today's appointment that hasn't started yet (skips cancelled/completed/archived). */
+export function nextUpcomingAppointment(appointments: AppointmentFull[], now: Date) {
+  const today = toDayKey(now);
+  return appointments
+    .filter((a) => a.status === "planned")
+    .filter((a) => toDayKey(new Date(a.starts_at)) === today && new Date(a.starts_at).getTime() > now.getTime())
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0] ?? null;
+}
+
+/** Full minutes left formatted as "2 ч. 15 мин.", "1 ч.", "25 мин." */
+export function formatCountdown(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 60000));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h && m) return `${h} ч. ${m} мин.`;
+  if (h) return `${h} ч.`;
+  return `${m} мин.`;
+}
