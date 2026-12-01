@@ -33,16 +33,16 @@ export function CategoryDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
   const add = async () => {
     const v = name.trim();
-    if (!v) return toast.error("Укажите название категории");
-    if (isDuplicate(v)) return toast.error("Категория с таким названием уже есть");
+    if (!v) { toast.error("Укажите название категории"); return; }
+    if (isDuplicate(v)) { toast.error("Категория с таким названием уже есть"); return; }
     try { await save.mutateAsync({ name: v }); setName(""); toast.success("Категория добавлена"); }
     catch (e) { toast.error("Не удалось сохранить", { description: (e as Error).message }); }
   };
 
   const rename = async (id: string) => {
     const v = editName.trim();
-    if (!v) return toast.error("Укажите название категории");
-    if (isDuplicate(v, id)) return toast.error("Категория с таким названием уже есть");
+    if (!v) { toast.error("Укажите название категории"); return; }
+    if (isDuplicate(v, id)) { toast.error("Категория с таким названием уже есть"); return; }
     try { await save.mutateAsync({ id, name: v }); setEditingId(null); toast.success("Категория переименована"); }
     catch (e) { toast.error("Не удалось сохранить", { description: (e as Error).message }); }
   };
