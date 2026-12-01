@@ -3,10 +3,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Archive, Pencil, Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { CategoryDialog } from "@/components/dialogs/CategoryDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { ServiceDialog } from "@/components/dialogs/ServiceDialog";
-import { useCategories, useProfile, useSaveCategory, useServiceMutation, useServices } from "@/lib/api";
+import { useCategories, useProfile, useServiceMutation, useServices } from "@/lib/api";
 import { formatDuration, formatMoney } from "@/lib/format";
 import type { Service } from "@/lib/types";
 
@@ -26,11 +27,12 @@ function ServicesPage() {
   const { data: services = [] } = useServices();
   const { data: categories = [] } = useCategories();
   const { data: profile } = useProfile();
-  const saveCat = useSaveCategory();
   const mut = useServiceMutation();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Service | null>(null);
-  const [catName, setCatName] = useState("");
+  const [catOpen, setCatOpen] = useState(false);
+  const [filter, setFilter] = useState<string>("all");
+  const activeFilter = filter === "all" || categories.some((c) => c.id === filter) ? filter : "all";
 
   const active = services.filter((s) => !s.is_archived);
   const groups = [
@@ -43,30 +45,21 @@ function ServicesPage() {
       <PageHeader
         title="Услуги"
         description="Каталог услуг, цены и длительность"
-        actions={<Button onClick={() => { setEditing(null); setOpen(true); }}><Plus className="mr-1 size-4" />Услуга</Button>}
+        actions={<div className="flex gap-2"><Button variant="outline" onClick={() => setCatOpen(true)}><Plus className="mr-1 size-4" />Категория</Button><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus className="mr-1 size-4" />Услуга</Button></div>}
       />
-      <form
-        className="mb-6 flex max-w-md gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!catName.trim()) return;
-          await saveCat.mutateAsync({ name: catName.trim() });
-          setCatName("");
-          toast.success("Категория добавлена");
-        }}
-      >
-        <Input placeholder="Новая категория" value={catName} onChange={(e) => setCatName(e.target.value)} />
-        <Button type="submit" variant="outline">Добавить</Button>
-      </form>
+      <ToggleGroup type="single" value={activeFilter} onValueChange={(v) => { if (v) setFilter(v); }} className="mb-6 flex flex-wrap justify-start gap-2" aria-label="Категория">
+        <ToggleGroupItem value="all">Все категории</ToggleGroupItem>
+        {categories.map((c) => <ToggleGroupItem key={c.id} value={c.id}>{c.name}</ToggleGroupItem>)}
+      </ToggleGroup>
       <div className="space-y-6">
-        {groups.map((g) => {
+        {groups.filter((g) => activeFilter === "all" || g.id === activeFilter).map((g) => {
           const list = active.filter((s) => s.category_id === g.id);
           if (!list.length && g.id === null) return null;
           return (
             <section key={g.id ?? "none"}>
               <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{g.name}</h2>
               {list.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Нет услуг</p>
+                <p className="py-12 text-center text-muted-foreground">В этой категории пока нет услуг</p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {list.map((s) => (
@@ -95,6 +88,7 @@ function ServicesPage() {
           </li>)}
         </ul>
       </section>}
+      <CategoryDialog open={catOpen} onOpenChange={setCatOpen} />
       <ServiceDialog open={open} onOpenChange={setOpen} service={editing} />
     </div>
   );
