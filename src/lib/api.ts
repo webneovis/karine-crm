@@ -73,13 +73,13 @@ export function useCategories() {
 export function useSaveCategory() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { id?: string; name: string }) => {
+    mutationFn: async (input: { id?: string; name: string; color?: string }) => {
       const uid = await currentUserId();
       if (input.id) {
         return unwrap(
           await supabase
             .from("service_categories")
-            .update({ name: input.name })
+            .update({ name: input.name, ...(input.color ? { color: input.color } : {}) })
             .eq("id", input.id)
             .select("*")
             .single(),
@@ -88,12 +88,15 @@ export function useSaveCategory() {
       return unwrap(
         await supabase
           .from("service_categories")
-          .insert({ name: input.name, user_id: uid })
+          .insert({ name: input.name, user_id: uid, ...(input.color ? { color: input.color } : {}) })
           .select("*")
           .single(),
       );
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["categories"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["categories"] });
+      qc.invalidateQueries({ queryKey: ["services"] });
+    },
   });
 }
 

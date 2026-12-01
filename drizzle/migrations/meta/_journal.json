@@ -8,6 +8,13 @@
       "when": 1794059246733,
       "tag": "0000_add_client_is_active",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796125625981,
+      "tag": "0001_category_colors_unique_names",
+      "breakpoints": true
     }
   ]
 }

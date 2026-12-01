@@ -20,9 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCategories, useSaveService } from "@/lib/api";
-import { SERVICE_COLORS, type Service } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { useCategories, useSaveService, useServices } from "@/lib/api";
+import type { Service } from "@/lib/types";
 
 export function ServiceDialog({
   open,
@@ -40,7 +39,8 @@ export function ServiceDialog({
   const [categoryId, setCategoryId] = useState<string>("none");
   const [duration, setDuration] = useState(120);
   const [price, setPrice] = useState(0);
-  const [color, setColor] = useState<string>(SERVICE_COLORS[0] ?? "#c9a227");
+  const { data: services = [] } = useServices();
+  const [nameError, setNameError] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
 
@@ -50,14 +50,19 @@ export function ServiceDialog({
     setCategoryId(service?.category_id ?? "none");
     setDuration(service?.duration_min ?? 120);
     setPrice(Number(service?.price ?? 0));
-    setColor(service?.color ?? SERVICE_COLORS[0] ?? "#c9a227");
+    setNameError(null);
     setDescription(service?.description ?? "");
     setIsActive(service?.is_active ?? true);
   }, [open, service]);
 
   const submit = async () => {
     if (!name.trim()) {
-      toast.error("Укажите название услуги");
+      setNameError("Укажите название услуги");
+      return;
+    }
+    const key = name.trim().toLowerCase();
+    if (services.some((s) => s.id !== service?.id && s.name.trim().toLowerCase() === key)) {
+      setNameError("Услуга с таким названием уже есть");
       return;
     }
     if (duration <= 0) {
@@ -71,14 +76,14 @@ export function ServiceDialog({
         category_id: categoryId === "none" ? null : categoryId,
         duration_min: duration,
         price,
-        color,
         description: description.trim() || null,
         is_active: isActive,
       });
       toast.success(service ? "Услуга обновлена" : "Услуга добавлена");
       onOpenChange(false);
     } catch (e) {
-      toast.error("Не удалось сохранить", { description: (e as Error).message });
+      if ((e as Error).message.includes("services_user_name_uniq")) setNameError("Услуга с таким названием уже есть");
+      else toast.error("Не удалось сохранить", { description: (e as Error).message });
     }
   };
 
@@ -92,7 +97,8 @@ export function ServiceDialog({
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Название *</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
+            <Input value={name} aria-invalid={!!nameError} onChange={(e) => { setName(e.target.value); setNameError(null); }} />
+            {nameError && <p className="text-sm text-destructive">{nameError}</p>}
           </div>
 
           <div className="space-y-2">
@@ -132,25 +138,6 @@ export function ServiceDialog({
                 value={price}
                 onChange={(e) => setPrice(Number(e.target.value))}
               />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Цвет в календаре</Label>
-            <div className="flex flex-wrap gap-2">
-              {SERVICE_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  style={{ backgroundColor: c }}
-                  className={cn(
-                    "size-8 rounded-full transition-transform",
-                    color === c ? "ring-2 ring-ring ring-offset-2 ring-offset-background" : "hover:scale-110",
-                  )}
-                  aria-label={`Цвет ${c}`}
-                />
-              ))}
             </div>
           </div>
 

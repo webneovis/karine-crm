@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Archive, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Clock, Plus, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -10,6 +10,7 @@ import { ServiceDialog } from "@/components/dialogs/ServiceDialog";
 import { useCategories, useProfile, useServiceMutation, useServices } from "@/lib/api";
 import { formatDuration, formatMoney } from "@/lib/format";
 import type { Service } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/services")({
   head: () => ({ meta: [
@@ -34,6 +35,7 @@ function ServicesPage() {
   const [filter, setFilter] = useState<string>("all");
   const activeFilter = filter === "all" || categories.some((c) => c.id === filter) ? filter : "all";
 
+  const catColor = (s: Service) => categories.find((c) => c.id === s.category_id)?.color ?? s.color;
   const active = services.filter((s) => !s.is_archived);
   const groups = [
     ...categories.map((c) => ({ id: c.id, name: c.name })),
@@ -63,15 +65,24 @@ function ServicesPage() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {list.map((s) => (
-                    <div key={s.id} className="surface flex items-center gap-3 rounded-xl p-4">
-                      <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => { setEditing(s); setOpen(true); }}
+                      className={cn("surface flex items-center gap-3 rounded-xl p-4 text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", !s.is_active && "border-dashed border-muted-foreground/30")}
+                    >
+                      <span
+                        className={cn("size-3 shrink-0 rounded-full", !s.is_active && "border-2 opacity-60")}
+                        style={s.is_active ? { backgroundColor: catColor(s) } : { borderColor: catColor(s) }}
+                      />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{s.name}{!s.is_active && <span className="ml-2 text-xs text-muted-foreground">(скрыта)</span>}</p>
-                        <p className="text-xs text-muted-foreground">{formatDuration(s.duration_min)} · {formatMoney(Number(s.price), profile?.currency)}</p>
+                        <p className={cn("truncate text-base font-semibold", !s.is_active && "text-muted-foreground")}>{s.name}</p>
+                        <p className={cn("mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground", !s.is_active && "opacity-80")}>
+                          <span className="inline-flex items-center gap-1"><Clock className="size-3" />{formatDuration(s.duration_min)}</span>
+                          <span className="inline-flex items-center gap-1 tabular-nums"><Wallet className="size-3" />{formatMoney(Number(s.price), profile?.currency)}</span>
+                        </p>
                       </div>
-                      <Button variant="ghost" size="icon" onClick={() => { setEditing(s); setOpen(true); }}><Pencil className="size-4" /></Button>
-                      <Button variant="ghost" size="icon" onClick={async () => { await mut.mutateAsync({ id: s.id, action: "archive" }); toast.success("Услуга в архиве"); }}><Archive className="size-4" /></Button>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
