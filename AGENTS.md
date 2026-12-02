@@ -21,3 +21,6 @@
 - Use the shared DayStatusIndicator component for schedule day-title dots so Calendar, Schedule and both display modes share the same status presentation.
 - Normalize phone and social profile destinations in browser-safe `src/lib/client-contacts.ts` so contact displays and quick actions share tested, safe links without changing saved values.
 - Preserve legacy client contact columns when editing remaining fields so removing an unsupported contact UI never erases stored data.
+- Keep catalog validation and filtering in browser-safe `src/lib/service-catalog.ts` for shared forms and focused rule tests.
+- Category color is authoritative: service queries derive it from the category; database triggers maintain the legacy service-color projection solely for existing appointment snapshot consumers.
+- Enforce owner-scoped normalized catalog-name uniqueness and nonempty-category deletion protection in the database to cover concurrent writes.

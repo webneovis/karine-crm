@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { useCategories, useSaveService, useServices } from "@/lib/api";
 import type { Service } from "@/lib/types";
+import { hasDuplicateCatalogName } from "@/lib/service-catalog";
 
 export function ServiceDialog({
   open,
@@ -60,8 +61,7 @@ export function ServiceDialog({
       setNameError("Укажите название услуги");
       return;
     }
-    const key = name.trim().toLowerCase();
-    if (services.some((s) => s.id !== service?.id && s.name.trim().toLowerCase() === key)) {
+    if (hasDuplicateCatalogName(services, name, service?.id)) {
       setNameError("Услуга с таким названием уже есть");
       return;
     }
@@ -96,9 +96,9 @@ export function ServiceDialog({
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Название *</Label>
-            <Input value={name} aria-invalid={!!nameError} onChange={(e) => { setName(e.target.value); setNameError(null); }} />
-            {nameError && <p className="text-sm text-destructive">{nameError}</p>}
+            <Label htmlFor="service-name">Название *</Label>
+            <Input id="service-name" value={name} aria-invalid={!!nameError} aria-describedby={nameError ? "service-name-error" : undefined} onChange={(e) => { setName(e.target.value); setNameError(null); }} />
+            {nameError && <p id="service-name-error" role="alert" className="text-sm text-destructive">{nameError}</p>}
           </div>
 
           <div className="space-y-2">

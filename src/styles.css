@@ -171,6 +171,14 @@
   scrollbar-color: var(--border) transparent;
 }
 
+.catalog-color-fill {
+  background-color: var(--catalog-color, var(--muted-foreground));
+}
+
+.catalog-color-outline {
+  border-color: var(--catalog-color, var(--muted-foreground));
+}
+
 @keyframes fade-rise {
   from {
     opacity: 0;

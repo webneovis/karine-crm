@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeAppointmentStatus } from "./appointment-status";
+import { categoryServiceColor } from "./service-catalog";
 import type {
   Appointment,
   AppointmentFull,
@@ -119,8 +120,10 @@ export function useDeleteCategory() {
 export function useServices() {
   return useQuery({
     queryKey: ["services"],
-    queryFn: async (): Promise<Service[]> =>
-      unwrap(await supabase.from("services").select("*").order("created_at")) ?? [],
+    queryFn: async (): Promise<Service[]> => {
+      const rows = unwrap(await supabase.from("services").select("*, category:service_categories(color)").order("created_at")) ?? [];
+      return rows.map(({ category, ...service }) => ({ ...service, color: categoryServiceColor(category) }));
+    },
   });
 }
 

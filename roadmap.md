@@ -1,7 +1,8 @@
 # Services catalog update
-- [ ] Complete category colors, unique names, and safe empty-category deletion.
-- [ ] Match service containers to client cards without replacement controls or detail views.
-- [ ] Test catalog rules and verify signed-in category/service workflows and layouts.
+- [x] Complete category colors, unique names, and safe empty-category deletion.
+- [x] Match service containers to client cards without replacement controls or detail views.
+- [x] Test catalog rules and verify database color consistency and constraints.
+- [ ] Verify signed-in category/service workflows and layouts — blocked: test-user sign-in was declined.
 
 # Client workspace update
 - [x] Preserve existing client fields and editing; normalize contact links with focused tests.

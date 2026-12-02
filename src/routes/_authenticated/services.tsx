@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Clock, Plus, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { useCategories, useProfile, useServiceMutation, useServices } from "@/li
 import { formatDuration, formatMoney } from "@/lib/format";
 import type { Service } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { resolveCategoryFilter } from "@/lib/service-catalog";
 
 export const Route = createFileRoute("/_authenticated/services")({
   head: () => ({ meta: [
@@ -30,10 +31,9 @@ function ServicesPage() {
   const { data: profile } = useProfile();
   const mut = useServiceMutation();
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<Service | null>(null);
   const [catOpen, setCatOpen] = useState(false);
   const [filter, setFilter] = useState<string>("all");
-  const activeFilter = filter === "all" || categories.some((c) => c.id === filter) ? filter : "all";
+  const activeFilter = resolveCategoryFilter(categories, filter);
 
   const catColor = (s: Service) => categories.find((c) => c.id === s.category_id)?.color ?? s.color;
   const active = services.filter((s) => !s.is_archived);
@@ -47,7 +47,7 @@ function ServicesPage() {
       <PageHeader
         title="Услуги"
         description="Каталог услуг, цены и длительность"
-        actions={<div className="flex gap-2"><Button variant="outline" onClick={() => setCatOpen(true)}><Plus className="mr-1 size-4" />Категория</Button><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus className="mr-1 size-4" />Услуга</Button></div>}
+        actions={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setCatOpen(true)}><Plus className="mr-1 size-4" />Категория</Button><Button onClick={() => setOpen(true)}><Plus className="mr-1 size-4" />Услуга</Button></div>}
       />
       <ToggleGroup type="single" value={activeFilter} onValueChange={(v) => { if (v) setFilter(v); }} className="mb-6 flex flex-wrap justify-start gap-2" aria-label="Категория">
         <ToggleGroupItem value="all">Все категории</ToggleGroupItem>
@@ -65,15 +65,14 @@ function ServicesPage() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {list.map((s) => (
-                    <button
+                    <article
                       key={s.id}
-                      type="button"
-                      onClick={() => { setEditing(s); setOpen(true); }}
-                      className={cn("surface flex items-center gap-3 rounded-xl p-4 text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", !s.is_active && "border-dashed border-muted-foreground/30")}
+                      aria-label={s.name}
+                      className="surface flex min-w-0 items-center gap-3 rounded-xl p-4"
                     >
                       <span
-                        className={cn("size-3 shrink-0 rounded-full", !s.is_active && "border-2 opacity-60")}
-                        style={s.is_active ? { backgroundColor: catColor(s) } : { borderColor: catColor(s) }}
+                        className={cn("size-3 shrink-0 rounded-full", s.is_active ? "catalog-color-fill" : "catalog-color-outline border-2 opacity-60")}
+                        style={{ "--catalog-color": catColor(s) } as CSSProperties}
                       />
                       <div className="min-w-0 flex-1">
                         <p className={cn("truncate text-base font-semibold", !s.is_active && "text-muted-foreground")}>{s.name}</p>
@@ -82,7 +81,7 @@ function ServicesPage() {
                           <span className="inline-flex items-center gap-1 tabular-nums"><Wallet className="size-3" />{formatMoney(Number(s.price), profile?.currency)}</span>
                         </p>
                       </div>
-                    </button>
+                    </article>
                   ))}
                 </div>
               )}
@@ -100,7 +99,7 @@ function ServicesPage() {
         </ul>
       </section>}
       <CategoryDialog open={catOpen} onOpenChange={setCatOpen} />
-      <ServiceDialog open={open} onOpenChange={setOpen} service={editing} />
+      <ServiceDialog open={open} onOpenChange={setOpen} />
     </div>
   );
 }
