@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { breakTimeError, calendarDayKind, calendarDays, groupCalendarAppointments, moveCalendar, toggleWorkDay, workHoursError } from "./calendar";
+import { breakTimeError, calendarDayKind, calendarDays, groupCalendarAppointments, moveCalendar, scheduleAppointmentIntervals, toggleWorkDay, workHoursError } from "./calendar";
 import { toDayKey } from "./format";
 import type { AppointmentFull, WorkDay } from "./types";
 
@@ -83,6 +83,23 @@ describe("calendar rules", () => {
 import { timelinePosition } from "./calendar";
 
 describe("schedule validators", () => {
+  test("break cannot overlap an appointment, but may touch its boundary", () => {
+    const appointments = [{ start_time: "14:00", end_time: "15:00" }];
+    assert.equal(breakTimeError("13:30", "14:30", "10:00", "19:00", [], appointments), "Перерыв пересекается с записью.");
+    assert.equal(breakTimeError("13:00", "14:00", "10:00", "19:00", [], appointments), null);
+  });
+  test("only occupied appointments on the selected day block breaks", () => {
+    const appointments = [
+      { starts_at: new Date(2026, 11, 2, 13).toISOString(), ends_at: new Date(2026, 11, 2, 14).toISOString(), status: "planned" },
+      { starts_at: new Date(2026, 11, 2, 15).toISOString(), ends_at: new Date(2026, 11, 2, 16).toISOString(), status: "completed" },
+      { starts_at: new Date(2026, 11, 2, 17).toISOString(), ends_at: new Date(2026, 11, 2, 18).toISOString(), status: "cancelled_by_client" },
+      { starts_at: new Date(2026, 11, 3, 13).toISOString(), ends_at: new Date(2026, 11, 3, 14).toISOString(), status: "planned" },
+    ] as AppointmentFull[];
+    assert.deepEqual(scheduleAppointmentIntervals(appointments, "2026-12-02"), [{ start_time: "13:00", end_time: "14:00" }, { start_time: "15:00", end_time: "16:00" }]);
+  });
+  test("malformed break times are rejected", () => {
+    assert.equal(breakTimeError("25:00", "26:00", "10:00", "19:00", []), "Укажите корректное время.");
+  });
   test("work hours require start before end", () => {
     assert.equal(workHoursError("10:00", "19:00"), null);
     assert.equal(workHoursError("19:00", "10:00"), "Время окончания должно быть позже времени начала.");

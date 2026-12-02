@@ -59,8 +59,10 @@ export function breakTimeError(
   workStart: string,
   workEnd: string,
   others: Array<{ start_time: string; end_time: string }>,
+  appointments: Array<{ start_time: string; end_time: string }> = [],
 ): string | null {
   if (!start || !end) return "Укажите время начала и окончания перерыва.";
+  if (![start, end, workStart, workEnd].every((time) => /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time))) return "Укажите корректное время.";
   const s = timeToMinutes(start);
   const e = timeToMinutes(end);
   if (e <= s) return "Время окончания перерыва должно быть позже времени начала.";
@@ -68,7 +70,19 @@ export function breakTimeError(
   for (const other of others) {
     if (s < timeToMinutes(other.end_time) && e > timeToMinutes(other.start_time)) return "Перерыв пересекается с другим перерывом.";
   }
+  if (appointments.some((appointment) => s < timeToMinutes(appointment.end_time) && e > timeToMinutes(appointment.start_time))) return "Перерыв пересекается с записью.";
   return null;
+}
+
+export function scheduleAppointmentIntervals(appointments: AppointmentFull[], day: string) {
+  const start = new Date(`${day}T00:00:00`);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const localTime = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return appointments.filter((appointment) => isCalendarAppointment(appointment.status) && new Date(appointment.starts_at) < end && new Date(appointment.ends_at) > start).map((appointment) => ({
+    start_time: new Date(appointment.starts_at) <= start ? "00:00" : localTime(new Date(appointment.starts_at)),
+    end_time: new Date(appointment.ends_at) >= end ? "24:00" : localTime(new Date(appointment.ends_at)),
+  }));
 }
 
 /** Position (0..1) of a minute mark inside a working range, or null when outside it. */

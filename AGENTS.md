@@ -13,6 +13,7 @@
 - Persist schedule toggles as single-day writes through the existing work-days mutation, preserving saved hours and breaks; missing rows remain unset so Calendar and Schedule use one source of truth.
 - Schedule page mutations (work day, time blocks) are optimistic via React Query cache updates with per-row rollback on error — never add spinners or full refetches to day toggles.
 - Per-day breaks are `time_blocks` rows keyed by date (title = reason), managed in the Schedule day panel; `work_days.break_start/break_end` is a legacy single break that conflict checks still read, so preserve it on every work-day write.
+- Edit per-day breaks in the shared BreakDialog and validate occupied intervals via calendar helpers and owner-locked database triggers, so compact schedule rows cannot save conflicting times.
 - Appointment and break rendering on a time scale is shared in `src/components/DayTimeline.tsx` (Timeline, WeekTimeline, dayBreaks); Dashboard and Calendar day/week views must use it instead of local copies so both pages stay visually identical.
 - Keep appointment status normalization and cancellation predicates in browser-safe `src/lib/appointment-status.ts` so every screen uses the same status rules.
 - Reschedule appointments through the owner-scoped atomic database RPC, with a unique source link and user-scoped transaction lock, to preserve history and prevent duplicate or conflicting bookings.
