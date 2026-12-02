@@ -130,7 +130,6 @@ export type ServiceInput = {
   name: string;
   duration_min: number;
   price: number;
-  color: string;
   description: string | null;
   is_active: boolean;
   is_archived?: boolean;

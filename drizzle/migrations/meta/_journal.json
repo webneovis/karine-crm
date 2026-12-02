@@ -15,6 +15,13 @@
       "when": 1796125625981,
       "tag": "0001_category_colors_unique_names",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796208776839,
+      "tag": "0002_protect_nonempty_service_categories",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,8 @@
+# Services catalog update
+- [ ] Complete category colors, unique names, and safe empty-category deletion.
+- [ ] Match service containers to client cards without replacement controls or detail views.
+- [ ] Test catalog rules and verify signed-in category/service workflows and layouts.
+
 # Client workspace update
 - [x] Preserve existing client fields and editing; normalize contact links with focused tests.
 - [x] Link the countdown name to its client and update its punctuation without changing timing.
