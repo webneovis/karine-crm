@@ -1,7 +1,7 @@
 # Schedule day settings refinement
-- [ ] Polish work hours and compact chronological break list with add/edit dialogs and deletion.
-- [ ] Validate break intervals against work hours, other breaks and appointments; test rules.
-- [ ] Verify saved break add/edit/delete flow and desktop/mobile layout.
+- [x] Polish work hours and compact chronological break list with add/edit dialogs and deletion.
+- [x] Validate break intervals against work hours, other breaks and appointments; test rules.
+- [ ] Verify saved break flow in the signed-in preview — sign-in session expired before the check.
 
 # Services catalog update
 - [x] Complete category colors, unique names, and safe empty-category deletion.

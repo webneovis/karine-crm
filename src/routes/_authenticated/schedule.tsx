@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Coffee, Pencil, Plus, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { BreakDialog } from "@/components/dialogs/BreakDialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,15 +10,14 @@ import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/PageHeader";
 import { DayStatusIndicator } from "@/components/DayStatusIndicator";
 import {
+  useAppointments,
   useDeleteTimeBlock,
-  useSaveTimeBlock,
   useSaveWorkDay,
   useTimeBlocks,
-  useUpdateTimeBlock,
   useWorkDays,
 } from "@/lib/api";
 import { formatDayTitle, startOfMonth, toDayKey, WEEKDAYS_SHORT } from "@/lib/format";
-import { breakTimeError, calendarDayKind, calendarDays, moveCalendar, toggleWorkDay, workHoursError } from "@/lib/calendar";
+import { calendarDayKind, calendarDays, moveCalendar, scheduleAppointmentIntervals, toggleWorkDay, workHoursError } from "@/lib/calendar";
 import type { TimeBlock, WorkDay } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -171,9 +172,10 @@ function WorkingDaySettings({
   blocks: TimeBlock[];
   onSaveHours: (input: { day: string; is_working: boolean; start_time: string; end_time: string; break_start: string | null; break_end: string | null }) => void;
 }) {
-  const saveBlock = useSaveTimeBlock();
+  const deleteBlock = useDeleteTimeBlock();
+  const { data: appointments = [] } = useAppointments();
   const [hours, setHours] = useState({ start: workDay.start_time.slice(0, 5), end: workDay.end_time.slice(0, 5) });
-  const [newBreak, setNewBreak] = useState({ start: "13:00", end: "14:00", title: "" });
+  const [editing, setEditing] = useState<TimeBlock | "new" | null>(null);
 
   useEffect(() => {
     setHours({ start: workDay.start_time.slice(0, 5), end: workDay.end_time.slice(0, 5) });
@@ -184,125 +186,62 @@ function WorkingDaySettings({
     const next = { ...hours, ...patch };
     setHours(next);
     if (!workHoursError(next.start, next.end)) {
-      onSaveHours({
-        day: workDay.day,
-        is_working: true,
-        start_time: next.start,
-        end_time: next.end,
-        break_start: workDay.break_start,
-        break_end: workDay.break_end,
-      });
+      onSaveHours({ day: workDay.day, is_working: true, start_time: next.start, end_time: next.end, break_start: workDay.break_start, break_end: workDay.break_end });
     }
   };
-
-  const addError = breakTimeError(newBreak.start, newBreak.end, hours.start, hours.end, blocks);
+  const sorted = [...blocks].sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const busy = scheduleAppointmentIntervals(appointments, workDay.day);
+  const legacy = workDay.break_start && workDay.break_end ? [{ start_time: workDay.break_start, end_time: workDay.break_end }] : [];
+  const editingBlock = editing === "new" ? null : editing;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="mb-2 text-sm font-semibold">Рабочие часы</h3>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1 text-sm">Начало
-            <Input type="time" className="w-28" value={hours.start} onChange={(event) => changeHours({ start: event.target.value })} />
+    <div className="grid gap-4 md:grid-cols-2">
+      <section className="rounded-lg border border-border bg-background p-4">
+        <div className="mb-3 flex items-center gap-2"><Clock className="size-4 text-primary" /><h3 className="text-sm font-semibold">Рабочие часы</h3></div>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="min-w-0 space-y-1.5 text-xs text-muted-foreground" htmlFor="work-start">Начало
+            <Input id="work-start" type="time" value={hours.start} aria-invalid={Boolean(hoursError)} onChange={(event) => changeHours({ start: event.target.value })} />
           </label>
-          <label className="space-y-1 text-sm">Окончание
-            <Input type="time" className="w-28" value={hours.end} onChange={(event) => changeHours({ end: event.target.value })} />
+          <label className="min-w-0 space-y-1.5 text-xs text-muted-foreground" htmlFor="work-end">Окончание
+            <Input id="work-end" type="time" value={hours.end} aria-invalid={Boolean(hoursError)} onChange={(event) => changeHours({ end: event.target.value })} />
           </label>
         </div>
-        {hoursError && <p role="alert" className="mt-2 text-xs text-destructive">{hoursError}</p>}
-      </div>
-      <div>
-        <h3 className="mb-2 text-sm font-semibold">Перерывы</h3>
-        {blocks.length === 0 && <p className="mb-3 text-sm text-muted-foreground">Перерывов нет</p>}
-        <ul className="space-y-2">
-          {blocks.map((block) => (
-            <BreakRow key={block.id} block={block} workStart={hours.start} workEnd={hours.end} others={blocks.filter((other) => other.id !== block.id)} />
-          ))}
-        </ul>
-        <form
-          className="mt-3 flex flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (addError) return;
-            saveBlock.mutate(
-              { day: workDay.day, start_time: newBreak.start, end_time: newBreak.end, title: newBreak.title.trim() || null },
-              { onError: (error) => toast.error("Не удалось добавить перерыв", { description: error.message }) },
-            );
-            setNewBreak({ start: "13:00", end: "14:00", title: "" });
-          }}
-        >
-          <label className="space-y-1 text-xs text-muted-foreground">Начало
-            <Input type="time" className="w-28" value={newBreak.start} onChange={(event) => setNewBreak({ ...newBreak, start: event.target.value })} />
-          </label>
-          <label className="space-y-1 text-xs text-muted-foreground">Окончание
-            <Input type="time" className="w-28" value={newBreak.end} onChange={(event) => setNewBreak({ ...newBreak, end: event.target.value })} />
-          </label>
-          <label className="min-w-40 flex-1 space-y-1 text-xs text-muted-foreground">Причина
-            <Input placeholder="Обед, личные дела…" value={newBreak.title} onChange={(event) => setNewBreak({ ...newBreak, title: event.target.value })} />
-          </label>
-          <Button type="submit" variant="outline" disabled={Boolean(addError)}><Plus className="mr-1 size-4" />Добавить</Button>
-        </form>
-        {addError && (newBreak.start || newBreak.end) && <p className="mt-2 text-xs text-muted-foreground">{addError}</p>}
-      </div>
+        {hoursError ? <p role="alert" className="mt-2 text-xs text-destructive">{hoursError}</p> : <p className="mt-2 text-xs text-muted-foreground">Изменения сохраняются автоматически</p>}
+      </section>
+      <section className="flex flex-col rounded-lg border border-border bg-background p-4">
+        <div className="mb-3 flex items-center gap-2"><Coffee className="size-4 text-primary" /><h3 className="text-sm font-semibold">Перерывы</h3>{sorted.length > 0 && <span className="text-xs text-muted-foreground">{sorted.length}</span>}</div>
+        {sorted.length === 0 ? <p className="py-2 text-sm text-muted-foreground">Перерывов нет</p> : (
+          <ul className="space-y-1.5">
+            {sorted.map((block) => (
+              <li key={block.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border bg-card py-1.5 pl-3 pr-1">
+                <div className="min-w-0"><p className="text-sm font-medium tabular-nums">{block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}</p>{block.title && <p className="truncate text-xs text-muted-foreground">{block.title}</p>}</div>
+                <div className="flex shrink-0">
+                  <Button variant="ghost" size="icon" className="size-8" aria-label={`Редактировать перерыв ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)}`} onClick={() => setEditing(block)}><Pencil className="size-4" /></Button>
+                  <ConfirmDialog
+                    title="Удалить перерыв?"
+                    description={`Перерыв ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)} будет удалён.`}
+                    confirmLabel="Удалить"
+                    destructive
+                    onConfirm={() => deleteBlock.mutate(block.id, { onError: (err) => toast.error("Не удалось удалить перерыв", { description: err.message }) })}
+                    trigger={<Button variant="ghost" size="icon" className="size-8 text-destructive hover:text-destructive" aria-label={`Удалить перерыв ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)}`}><Trash2 className="size-4" /></Button>}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button variant="outline" size="sm" className="mt-3 self-start" disabled={Boolean(hoursError)} onClick={() => setEditing("new")}><Plus className="mr-1 size-4" />{sorted.length ? "Перерыв" : "Добавить"}</Button>
+      </section>
+      {editing && <BreakDialog
+        key={editing === "new" ? "new" : editing.id}
+        day={workDay.day}
+        block={editingBlock}
+        workStart={hours.start}
+        workEnd={hours.end}
+        others={[...legacy, ...blocks.filter((b) => b.id !== editingBlock?.id)]}
+        appointments={busy}
+        onClose={() => setEditing(null)}
+      />}
     </div>
-  );
-}
-
-function BreakRow({
-  block,
-  workStart,
-  workEnd,
-  others,
-}: {
-  block: TimeBlock;
-  workStart: string;
-  workEnd: string;
-  others: Array<{ start_time: string; end_time: string }>;
-}) {
-  const updateBlock = useUpdateTimeBlock();
-  const deleteBlock = useDeleteTimeBlock();
-  const [draft, setDraft] = useState({ start: block.start_time.slice(0, 5), end: block.end_time.slice(0, 5), title: block.title ?? "" });
-
-  useEffect(() => {
-    setDraft({ start: block.start_time.slice(0, 5), end: block.end_time.slice(0, 5), title: block.title ?? "" });
-  }, [block.id, block.start_time, block.end_time, block.title]);
-
-  const error = breakTimeError(draft.start, draft.end, workStart, workEnd, others);
-  const change = (patch: Partial<typeof draft>) => {
-    const next = { ...draft, ...patch };
-    setDraft(next);
-    if (!breakTimeError(next.start, next.end, workStart, workEnd, others)) {
-      updateBlock.mutate(
-        { id: block.id, day: block.day, start_time: next.start, end_time: next.end, title: next.title.trim() || null },
-        { onError: (err) => toast.error("Не удалось сохранить перерыв", { description: err.message }) },
-      );
-    }
-  };
-
-  return (
-    <li className="rounded-lg border border-border bg-background p-2 sm:p-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="space-y-1 text-xs text-muted-foreground">Начало
-          <Input type="time" className="w-28" value={draft.start} onChange={(event) => change({ start: event.target.value })} />
-        </label>
-        <label className="space-y-1 text-xs text-muted-foreground">Окончание
-          <Input type="time" className="w-28" value={draft.end} onChange={(event) => change({ end: event.target.value })} />
-        </label>
-        <label className="min-w-40 flex-1 space-y-1 text-xs text-muted-foreground">Причина
-          <Input value={draft.title} onChange={(event) => change({ title: event.target.value })} />
-        </label>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Удалить перерыв ${draft.start}–${draft.end}`}
-          onClick={() => deleteBlock.mutate(block.id, {
-            onError: (err) => toast.error("Не удалось удалить перерыв", { description: err.message }),
-          })}
-        >
-          <Trash2 className="size-4" />
-        </Button>
-      </div>
-      {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
-    </li>
   );
 }
