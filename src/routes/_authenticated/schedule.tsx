@@ -121,7 +121,7 @@ function SchedulePage() {
         </div>
       </div>
       {selected && selectedKind && (
-        <div className="mt-4 border-t border-border pt-4"><DayPanel
+        <div className="mt-4"><DayPanel
           day={selected}
           kind={selectedKind}
           workDay={selectedWorkDay}
@@ -151,10 +151,10 @@ function DayPanel({
   const title = formatDayTitle(new Date(`${day}T12:00:00`));
 
   return (
-    <section aria-label={`Настройки дня: ${title}`} className="rounded-xl border border-border bg-card p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-lg font-semibold capitalize"><DayStatusIndicator kind={kind} />{title}</h2>
-        <span className="text-xs text-muted-foreground">{KIND_LABELS[kind]}</span>
+    <section aria-label={`Настройки дня: ${title}`} className="rounded-xl border border-border bg-card p-4 sm:p-6">
+      <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3">
+        <h2 className="flex min-w-0 items-center gap-1.5 text-base font-semibold capitalize sm:text-lg"><span className="shrink-0"><DayStatusIndicator kind={kind} /></span><span className="min-w-0">{title}</span></h2>
+        <span className="shrink-0 text-xs text-muted-foreground sm:text-sm">{KIND_LABELS[kind]}</span>
       </div>
       {kind === "off" && <p className="rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">В этот день выходной</p>}
       {kind === "unscheduled" && <p className="rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">Статус дня не задан. Переключите тоггл в ячейке дня, чтобы сделать его рабочим или выходным.</p>}
@@ -195,42 +195,42 @@ function WorkingDaySettings({
   const editingBlock = editing === "new" ? null : editing;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <section className="rounded-lg border border-border bg-background p-4">
-        <div className="mb-3 flex items-center gap-2"><Clock className="size-4 text-primary" /><h3 className="text-sm font-semibold">Рабочие часы</h3></div>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="min-w-0 space-y-1.5 text-xs text-muted-foreground" htmlFor="work-start">Начало
-            <Input id="work-start" type="time" value={hours.start} aria-invalid={Boolean(hoursError)} onChange={(event) => changeHours({ start: event.target.value })} />
+    <div className="space-y-5 sm:space-y-6">
+      <section>
+        <div className="mb-4 flex items-center gap-2"><Clock className="size-4 shrink-0 text-muted-foreground sm:size-5" /><h3 className="text-sm font-semibold sm:text-base">Рабочие часы</h3></div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground" htmlFor="work-start">Начало
+            <Input id="work-start" type="time" className="h-11 min-w-0 rounded-lg bg-card text-base text-foreground shadow-soft md:text-base" value={hours.start} aria-invalid={Boolean(hoursError)} onChange={(event) => changeHours({ start: event.target.value })} />
           </label>
-          <label className="min-w-0 space-y-1.5 text-xs text-muted-foreground" htmlFor="work-end">Окончание
-            <Input id="work-end" type="time" value={hours.end} aria-invalid={Boolean(hoursError)} onChange={(event) => changeHours({ end: event.target.value })} />
+          <label className="block min-w-0 space-y-1.5 text-sm text-muted-foreground" htmlFor="work-end">Окончание
+            <Input id="work-end" type="time" className="h-11 min-w-0 rounded-lg bg-card text-base text-foreground shadow-soft md:text-base" value={hours.end} aria-invalid={Boolean(hoursError)} onChange={(event) => changeHours({ end: event.target.value })} />
           </label>
         </div>
-        {hoursError ? <p role="alert" className="mt-2 text-xs text-destructive">{hoursError}</p> : <p className="mt-2 text-xs text-muted-foreground">Изменения сохраняются автоматически</p>}
+        {hoursError && <p role="alert" className="mt-2 text-xs text-destructive">{hoursError}</p>}
       </section>
-      <section className="flex flex-col rounded-lg border border-border bg-background p-4">
-        <div className="mb-3 flex items-center gap-2"><Coffee className="size-4 text-primary" /><h3 className="text-sm font-semibold">Перерывы</h3>{sorted.length > 0 && <span className="text-xs text-muted-foreground">{sorted.length}</span>}</div>
+      <section className="flex flex-col border-t border-border pt-5 sm:pt-6">
+        <div className="mb-4 flex items-center gap-2"><Coffee className="size-4 shrink-0 text-muted-foreground sm:size-5" /><h3 className="text-sm font-semibold sm:text-base">Перерывы</h3></div>
         {sorted.length === 0 ? <p className="py-2 text-sm text-muted-foreground">Перерывов нет</p> : (
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {sorted.map((block) => (
-              <li key={block.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border bg-card py-1.5 pl-3 pr-1">
-                <div className="min-w-0"><p className="text-sm font-medium tabular-nums">{block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}</p>{block.title && <p className="truncate text-xs text-muted-foreground">{block.title}</p>}</div>
-                <div className="flex shrink-0">
-                  <Button variant="ghost" size="icon" className="size-8" aria-label={`Редактировать перерыв ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)}`} onClick={() => setEditing(block)}><Pencil className="size-4" /></Button>
+              <li key={block.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-background py-3 pl-3 pr-2 sm:pl-4">
+                <div className="min-w-0"><p className="text-sm font-semibold tabular-nums sm:text-base">{block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}</p>{block.title && <p className="mt-1 truncate text-sm text-muted-foreground" title={block.title}>{block.title}</p>}</div>
+                <div className="flex shrink-0 gap-1">
+                  <Button variant="ghost" size="icon" className="size-9" title="Редактировать перерыв" aria-label={`Редактировать перерыв ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)}`} onClick={() => setEditing(block)}><Pencil className="size-4" /></Button>
                   <ConfirmDialog
                     title="Удалить перерыв?"
                     description={`Перерыв ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)} будет удалён.`}
                     confirmLabel="Удалить"
                     destructive
                     onConfirm={() => deleteBlock.mutate(block.id, { onError: (err) => toast.error("Не удалось удалить перерыв", { description: err.message }) })}
-                    trigger={<Button variant="ghost" size="icon" className="size-8 text-destructive hover:text-destructive" aria-label={`Удалить перерыв ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)}`}><Trash2 className="size-4" /></Button>}
+                    trigger={<Button variant="ghost" size="icon" className="size-9 text-destructive hover:text-destructive" title="Удалить перерыв" aria-label={`Удалить перерыв ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)}`}><Trash2 className="size-4" /></Button>}
                   />
                 </div>
               </li>
             ))}
           </ul>
         )}
-        <Button variant="outline" size="sm" className="mt-3 self-start" disabled={Boolean(hoursError)} onClick={() => setEditing("new")}><Plus className="mr-1 size-4" />{sorted.length ? "Перерыв" : "Добавить"}</Button>
+        <Button className="mt-3 h-11 self-start rounded-lg px-4 text-sm sm:text-base" disabled={Boolean(hoursError)} onClick={() => setEditing("new")}><Plus className="size-4" />{sorted.length ? "Перерыв" : "Добавить"}</Button>
       </section>
       {editing && <BreakDialog
         key={editing === "new" ? "new" : editing.id}
