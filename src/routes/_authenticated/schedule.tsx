@@ -23,9 +23,9 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/schedule")({
   head: () => ({ meta: [
-    { title: "График — Lash CRM" },
+    { title: "График — Karine CRM" },
     { name: "description", content: "Рабочие дни, часы приёма и перерывы мастера." },
-    { property: "og:title", content: "График — Lash CRM" },
+    { property: "og:title", content: "График — Karine CRM" },
     { property: "og:description", content: "Рабочие дни, часы приёма и перерывы мастера." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

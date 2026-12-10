@@ -10,15 +10,15 @@ import { AppointmentCard, DayFeed, Timeline, ViewModeMenu, WeekFeed, WeekTimelin
 import { useAppointments, useProfile, useTimeBlocks, useWorkDays } from "@/lib/api";
 import { useScheduleView } from "@/hooks/useScheduleView";
 import { formatDayTitle, timeToMinutes, toDayKey, WEEKDAYS_SHORT } from "@/lib/format";
-import { calendarDayKind, calendarDays, groupCalendarAppointments, moveCalendar, type CalendarView } from "@/lib/calendar";
+import { calendarDayKind, calendarDays, calendarMonthSummary, canAddCalendarAppointment, groupCalendarAppointments, moveCalendar, type CalendarView } from "@/lib/calendar";
 import { type AppointmentFull } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/calendar")({
   head: () => ({ meta: [
-    { title: "Календарь записей — Lash CRM" },
+    { title: "Календарь записей — Karine CRM" },
     { name: "description", content: "Записи клиентов и рабочий график мастера в календаре на день, неделю и месяц." },
-    { property: "og:title", content: "Календарь записей — Lash CRM" },
+    { property: "og:title", content: "Календарь записей — Karine CRM" },
     { property: "og:description", content: "Рабочие дни, свободное время и записи клиентов мастера." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -47,10 +47,12 @@ function CalendarPage() {
   const cur = profile?.currency ?? "UAH";
   const first = days[0] ?? date;
   const last = days[days.length - 1] ?? date;
-  const title = view === "month"
-    ? date.toLocaleDateString("ru-RU", { month: "long", year: "numeric" })
-    : view === "day" ? formatDayTitle(date)
-    : `${first.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} — ${last.toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}`;
+  const title = view === "year"
+    ? String(date.getFullYear())
+    : view === "month"
+      ? date.toLocaleDateString("ru-RU", { month: "long", year: "numeric" })
+      : view === "day" ? formatDayTitle(date)
+      : `${first.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} — ${last.toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}`;
 
   const kindLabels = { working: "Рабочий день", off: "Выходной", unscheduled: "График не задан" };
   const dayKind = (d: Date) => calendarDayKind(toDayKey(d), workDays);
@@ -84,7 +86,7 @@ function CalendarPage() {
   const dayHeader = (d: Date) => (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="flex items-center gap-1.5 text-lg font-semibold capitalize"><DayStatusIndicator kind={dayKind(d)} />{formatDayTitle(d)}</h2><p className="mt-1 text-sm text-muted-foreground">{scheduleText(d)}</p></div>
-      {dayKind(d) !== "off" && (
+      {canAddCalendarAppointment(toDayKey(d), workDays, todayKey) && (
         <Button
           className="rounded-lg bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90 active:bg-primary/80 focus-visible:ring-primary/40"
           onClick={() => openNew(d)}
@@ -146,21 +148,84 @@ function CalendarPage() {
   return (
     <div className="animate-rise">
       <PageHeader title="Календарь" />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <ToggleGroup type="single" value={view} aria-label="Режим календаря" className="rounded-lg border border-border p-1" onValueChange={(value) => {
-          if (value === "day" || value === "week" || value === "month") { if (selected) setDate(selected); setView(value); }
-        }}>
-          <ToggleGroupItem value="day" className="px-4">День</ToggleGroupItem>
-          <ToggleGroupItem value="week" className="px-4">Неделя</ToggleGroupItem>
-          <ToggleGroupItem value="month" className="px-4">Месяц</ToggleGroupItem>
+      <div className="mb-4">
+        <ToggleGroup
+          type="single"
+          value={view}
+          aria-label="Режим календаря"
+          className="grid w-full grid-cols-4 rounded-lg border border-border p-1 sm:inline-flex sm:w-auto"
+          onValueChange={(value) => {
+            if (value === "day" || value === "week" || value === "month" || value === "year") {
+              if (value === "year") {
+                setSelected(null);
+              } else if (selected) {
+                setDate(selected);
+              }
+              setView(value);
+            }
+          }}
+        >
+          <ToggleGroupItem value="day" className="px-2 sm:px-4">День</ToggleGroupItem>
+          <ToggleGroupItem value="week" className="px-2 sm:px-4">Неделя</ToggleGroupItem>
+          <ToggleGroupItem value="month" className="px-2 sm:px-4">Месяц</ToggleGroupItem>
+          <ToggleGroupItem value="year" className="px-2 sm:px-4">Год</ToggleGroupItem>
         </ToggleGroup>
-        <Button variant="outline" onClick={() => { setDate(new Date()); setSelected(null); }}>Сегодня</Button>
       </div>
       <div className="mb-4 flex items-center justify-between gap-2">
         <Button variant="outline" size="icon" aria-label="Предыдущий период" onClick={() => shift(-1)}><ChevronLeft className="size-4" /></Button>
         <h2 className="min-w-0 text-center text-sm font-semibold capitalize sm:text-lg" aria-live="polite">{title}</h2>
         <Button variant="outline" size="icon" aria-label="Следующий период" onClick={() => shift(1)}><ChevronRight className="size-4" /></Button>
       </div>
+      {view === "year" && (
+        <div className="rounded-xl border border-border bg-card p-3 sm:p-4" aria-label="Календарь года">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            {days.map((monthDate) => {
+              const year = monthDate.getFullYear();
+              const month = monthDate.getMonth();
+              const monthName = monthDate.toLocaleDateString("ru-RU", { month: "long" });
+              const now = new Date();
+              const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
+              const summary = calendarMonthSummary(year, month, byDay, workDays);
+
+              return (
+                <button
+                  key={`${year}-${month}`}
+                  type="button"
+                  onClick={() => {
+                    setDate(monthDate);
+                    setSelected(null);
+                    setView("month");
+                  }}
+                  aria-label={`${monthName} ${year}, записей: ${summary.appointments}, рабочих дней: ${summary.workingDays}`}
+                  className={cn(
+                    "flex flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isCurrentMonth ? "border-primary bg-primary/5" : "border-border bg-background",
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className={cn("text-sm font-semibold capitalize", isCurrentMonth && "text-primary")}>
+                      {monthName}
+                    </span>
+                    {isCurrentMonth && (
+                      <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
+                    )}
+                  </div>
+                  <div className="space-y-1 text-xs text-muted-foreground">
+                    <p className={cn("flex items-center gap-1.5", !appointmentsLoading && summary.appointments > 0 && "font-medium text-primary")}>
+                      <CalendarDays className="size-3.5 shrink-0" />
+                      {appointmentsLoading ? "…" : summary.appointments > 0 ? `Записей: ${summary.appointments}` : "Нет записей"}
+                    </p>
+                    <p className="flex items-center gap-1.5">
+                      <DayStatusIndicator kind={summary.workingDays > 0 ? "working" : "unscheduled"} />
+                      {scheduleLoading ? "…" : summary.workingDays > 0 ? `Рабочих дней: ${summary.workingDays}` : "График не задан"}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {view === "month" && <div className="rounded-xl border border-border bg-card p-2 sm:p-3" aria-label="Календарь месяца">
         <div className="mb-1 grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground sm:gap-1.5">
           {WEEKDAYS_SHORT.map((w) => <div key={w} className="py-1.5">{w}</div>)}
@@ -221,6 +286,7 @@ function CalendarPage() {
               workDays={workDays}
               blocks={blocks}
               itemsByDay={byDay}
+              todayKey={todayKey}
               cur={cur}
               onPick={editAppointment}
               onAdd={openNew}

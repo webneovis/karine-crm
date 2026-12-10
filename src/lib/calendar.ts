@@ -1,18 +1,43 @@
-import { addMonths } from "date-fns";
+import { addMonths, addYears } from "date-fns";
 import { addDays, startOfMonth, startOfWeek, timeToMinutes, toDayKey } from "./format";
 import type { AppointmentFull, WorkDay } from "./types";
 import { isCalendarAppointment } from "./appointment-status";
 
-export type CalendarView = "day" | "week" | "month";
+export type CalendarView = "day" | "week" | "month" | "year";
 
 export function calendarDays(date: Date, view: CalendarView): Date[] {
   if (view === "day") return [date];
+  if (view === "year") {
+    const year = date.getFullYear();
+    return Array.from({ length: 12 }, (_, month) => new Date(year, month, 1));
+  }
   const start = startOfWeek(view === "month" ? startOfMonth(date) : date);
   return Array.from({ length: view === "month" ? 42 : 7 }, (_, i) => addDays(start, i));
 }
 
 export function moveCalendar(date: Date, view: CalendarView, direction: number): Date {
-  return view === "month" ? addMonths(date, direction) : addDays(date, direction * (view === "week" ? 7 : 1));
+  if (view === "month") return addMonths(date, direction);
+  if (view === "year") return addYears(date, direction);
+  return addDays(date, direction * (view === "week" ? 7 : 1));
+}
+
+/** Appointment and working-day counts for a calendar month (0-based month index). */
+export function calendarMonthSummary(
+  year: number,
+  month: number,
+  appointmentsByDay: Map<string, AppointmentFull[]>,
+  workDays: Pick<WorkDay, "day" | "is_working">[],
+) {
+  const prefix = `${year}-${String(month + 1).padStart(2, "0")}-`;
+  let appointments = 0;
+  for (const [dayKey, list] of appointmentsByDay) {
+    if (dayKey.startsWith(prefix)) appointments += list.length;
+  }
+  let workingDays = 0;
+  for (const entry of workDays) {
+    if (entry.is_working && entry.day.startsWith(prefix)) workingDays++;
+  }
+  return { appointments, workingDays };
 }
 
 export function groupCalendarAppointments(appointments: AppointmentFull[]) {
@@ -31,6 +56,15 @@ export function groupCalendarAppointments(appointments: AppointmentFull[]) {
 export function calendarDayKind(day: string, workDays: Pick<WorkDay, "day" | "is_working">[]) {
   const schedule = workDays.find((entry) => entry.day === day);
   return schedule ? (schedule.is_working ? "working" : "off") : "unscheduled";
+}
+
+/** Whether a new appointment can be added from the calendar: requires a working schedule and not a past date. */
+export function canAddCalendarAppointment(
+  dayKey: string,
+  workDays: Pick<WorkDay, "day" | "is_working">[],
+  todayKey: string,
+) {
+  return dayKey >= todayKey && calendarDayKind(dayKey, workDays) === "working";
 }
 
 /** Toggle only this day's state, preserving any saved hours and breaks. */

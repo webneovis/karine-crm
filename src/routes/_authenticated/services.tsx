@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, Plus, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,9 @@ import { resolveCategoryFilter } from "@/lib/service-catalog";
 
 export const Route = createFileRoute("/_authenticated/services")({
   head: () => ({ meta: [
-    { title: "Услуги — Lash CRM" },
+    { title: "Услуги — Karine CRM" },
     { name: "description", content: "Каталог услуг лешмейкера и бровиста: стоимость и длительность." },
-    { property: "og:title", content: "Услуги — Lash CRM" },
+    { property: "og:title", content: "Услуги — Karine CRM" },
     { property: "og:description", content: "Каталог услуг лешмейкера и бровиста: стоимость и длительность." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -65,10 +65,15 @@ function ServicesPage() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {list.map((s) => (
-                    <article
+                    <Link
                       key={s.id}
+                      to="/services/$serviceId"
+                      params={{ serviceId: s.id }}
                       aria-label={s.name}
-                      className="surface flex min-w-0 items-center gap-3 rounded-xl p-4"
+                      className={cn(
+                        "surface flex min-w-0 items-center gap-3 rounded-xl p-4 transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        !s.is_active && "border-dashed border-muted-foreground/30",
+                      )}
                     >
                       <span
                         className={cn("size-3 shrink-0 rounded-full", s.is_active ? "catalog-color-fill" : "catalog-color-outline border-2 opacity-60")}
@@ -81,7 +86,7 @@ function ServicesPage() {
                           <span className="inline-flex items-center gap-1 tabular-nums"><Wallet className="size-3" />{formatMoney(Number(s.price), profile?.currency)}</span>
                         </p>
                       </div>
-                    </article>
+                    </Link>
                   ))}
                 </div>
               )}
@@ -93,7 +98,7 @@ function ServicesPage() {
         <h2 className="mb-3 font-semibold">Архивные услуги</h2>
         <ul className="divide-y divide-border text-sm">
           {services.filter((s) => s.is_archived).map((s) => <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-            <span className="min-w-0 break-words">{s.name}</span>
+            <Link to="/services/$serviceId" params={{ serviceId: s.id }} className="min-w-0 break-words hover:underline">{s.name}</Link>
             <Button variant="ghost" size="sm" onClick={async () => { await mut.mutateAsync({ id: s.id, action: "restore" }); toast.success("Услуга восстановлена"); }}><RotateCcw className="size-4" />Вернуть</Button>
           </li>)}
         </ul>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   BarChart3,
   CalendarDays,
@@ -8,26 +8,15 @@ import {
   LogOut,
   Ellipsis,
   Menu,
-  Moon,
-  Settings,
   Sparkles,
-  Sun,
   Users,
   CalendarClock,
+  X,
 } from "lucide-react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useProfile, useSignedUrl, useUpdateProfile } from "@/lib/api";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useSignOut } from "@/hooks/useSignOut";
+import { useProfile, useSignedUrl } from "@/lib/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationsMenu } from "@/components/NotificationsMenu";
 import { GlobalSearch, SearchTrigger } from "@/components/GlobalSearch";
@@ -41,7 +30,6 @@ const NAV = [
   { to: "/schedule", label: "График", icon: CalendarClock },
   { to: "/analytics", label: "Аналитика", icon: BarChart3 },
   { to: "/archive", label: "Журнал отмен", icon: Archive },
-  { to: "/settings", label: "Настройки", icon: Settings },
 ];
 
 const BOTTOM_NAV = [
@@ -51,7 +39,7 @@ const BOTTOM_NAV = [
   { to: "/services", label: "Услуги", icon: Sparkles },
 ] as const;
 
-const MORE_SECTIONS = ["/schedule", "/analytics", "/archive", "/settings"];
+const MORE_SECTIONS = ["/schedule", "/analytics", "/archive"];
 
 function BottomNav({ onMore }: { onMore: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -132,8 +120,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile } = useProfile();
   const { data: avatarUrl } = useSignedUrl(profile?.avatar_url);
-  const updateProfile = useUpdateProfile();
-  const navigate = useNavigate();
+  const signOut = useSignOut();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -154,12 +141,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    toast.success("Вы вышли из системы");
-    navigate({ to: "/auth", replace: true });
-  };
-
   const name = profile?.full_name?.trim() || "Мастер";
 
   return (
@@ -170,7 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Sparkles className="size-4" />
           </div>
           <div>
-            <p className="text-sm font-semibold leading-none">Lash CRM</p>
+            <p className="text-sm font-semibold leading-none">Karine CRM</p>
             <p className="mt-1 text-xs text-muted-foreground">Записи и клиенты</p>
           </div>
         </div>
@@ -185,9 +166,30 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 px-4 py-6">
-              <SheetTitle className="mb-6 px-2 text-base">Lash CRM</SheetTitle>
-              <NavLinks onNavigate={() => setMobileOpen(false)} />
+            <SheetContent side="left" hideClose className="flex w-72 flex-col gap-0 px-4 py-6">
+              <div className="mb-6 flex items-center justify-between px-2">
+                <SheetTitle className="text-base leading-none">Karine CRM</SheetTitle>
+                <SheetClose className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                  <X className="size-4" />
+                  <span className="sr-only">Закрыть меню</span>
+                </SheetClose>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                <NavLinks onNavigate={() => setMobileOpen(false)} />
+              </div>
+              <div className="mt-4 border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    void signOut();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground"
+                >
+                  <LogOut className="size-[18px]" />
+                  Выйти
+                </button>
+              </div>
             </SheetContent>
           </Sheet>
 
@@ -196,41 +198,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex-1 sm:hidden" />
 
-          <button
-            type="button"
-            onClick={() =>
-              updateProfile.mutate({ theme: theme === "dark" ? "light" : "dark" })
-            }
-            aria-label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-            className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
-          </button>
-
           <NotificationsMenu />
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring">
-                <Avatar className="size-9 border border-border">
-                  {avatarUrl ? <AvatarImage src={avatarUrl} className="object-cover" /> : null}
-                  <AvatarFallback className="bg-secondary text-xs font-semibold">
-                    {name.slice(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => navigate({ to: "/settings" })}>
-                <Settings className="mr-2 size-4" /> Настройки
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={signOut}>
-                <LogOut className="mr-2 size-4" /> Выйти
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Link
+            to="/profile"
+            aria-label="Профиль"
+            title={name}
+            className="rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Avatar className="size-9 border border-border">
+              {avatarUrl ? <AvatarImage src={avatarUrl} className="object-cover" /> : null}
+              <AvatarFallback className="bg-secondary text-xs font-semibold">
+                {name.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          </Link>
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] px-4 pb-24 pt-6 sm:px-6 lg:pb-12">{children}</main>

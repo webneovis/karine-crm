@@ -7,9 +7,9 @@ import { isCancellation } from "@/lib/appointment-status";
 
 export const Route = createFileRoute("/_authenticated/analytics")({
   head: () => ({ meta: [
-    { title: "Аналитика — Lash CRM" },
+    { title: "Аналитика — Karine CRM" },
     { name: "description", content: "Доход, выполненные записи и популярные услуги мастера." },
-    { property: "og:title", content: "Аналитика — Lash CRM" },
+    { property: "og:title", content: "Аналитика — Karine CRM" },
     { property: "og:description", content: "Доход, выполненные записи и популярные услуги мастера." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

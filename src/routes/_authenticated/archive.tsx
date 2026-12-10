@@ -3,20 +3,21 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CalendarClock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { PageHeader, StatusBadge } from "@/components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
+import { AppointmentStatusBadge } from "@/components/AppointmentStatusBadge";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RescheduleDialog } from "@/components/dialogs/RescheduleDialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAppointments, useDeleteAppointment, useProfile } from "@/lib/api";
 import { formatDateShort, formatMoney, formatTime } from "@/lib/format";
-import { STATUS_LABELS, STATUS_TONE, type AppointmentFull } from "@/lib/types";
+import type { AppointmentFull } from "@/lib/types";
 import { filterCancellations, type CancellationFilter } from "@/lib/appointment-status";
 
 export const Route = createFileRoute("/_authenticated/archive")({
   head: () => ({ meta: [
-    { title: "Журнал отмен — Lash CRM" },
+    { title: "Журнал отмен — Karine CRM" },
     { name: "description", content: "Отменённые мастером и клиентами записи, удаление и перенос на свободное время." },
-    { property: "og:title", content: "Журнал отмен — Lash CRM" },
+    { property: "og:title", content: "Журнал отмен — Karine CRM" },
     { property: "og:description", content: "Отменённые мастером и клиентами записи, удаление и перенос на свободное время." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -43,7 +44,7 @@ function CancellationJournal() {
         {items.map((a) => <article key={a.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-label={`Отмена: ${a.client?.first_name ?? "Клиент"}`}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="min-w-0 break-words font-semibold">{a.client?.first_name} {a.client?.last_name}</h2>
-            <StatusBadge className={STATUS_TONE[a.status]}>{STATUS_LABELS[a.status]}</StatusBadge>
+            <AppointmentStatusBadge status={a.status} />
           </div>
           <p className="break-words text-sm">{a.services.map((s) => s.name).join(", ") || "Без услуги"}</p>
           <div className="flex flex-wrap justify-between gap-2 text-sm">

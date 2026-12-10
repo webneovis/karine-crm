@@ -7,18 +7,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ClientDialog } from "@/components/dialogs/ClientDialog";
 import { ClientAvatar } from "@/components/ClientAvatar";
-import { StatusBadge } from "@/components/PageHeader";
+import { AppointmentStatusBadge } from "@/components/AppointmentStatusBadge";
 import { useAppointments, useClients, useDeleteClient, useProfile } from "@/lib/api";
 import { formatDate, formatDateShort, formatMoney, formatTime, initials } from "@/lib/format";
 import { clientHistory, clientStats } from "@/lib/client-stats";
 import { phoneContact, socialContact } from "@/lib/client-contacts";
-import { LASH_LABELS, STATUS_LABELS, STATUS_TONE } from "@/lib/types";
+import { LASH_LABELS } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/clients_/$clientId")({
   head: () => ({ meta: [
-    { title: "Карточка клиента — Lash CRM" },
+    { title: "Карточка клиента — Karine CRM" },
     { name: "description", content: "Подробная информация о клиенте и история визитов." },
-    { property: "og:title", content: "Карточка клиента — Lash CRM" },
+    { property: "og:title", content: "Карточка клиента — Karine CRM" },
     { property: "og:description", content: "Подробная информация о клиенте и история визитов." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -161,7 +161,7 @@ function ClientPage() {
                 <div key={a.id} className="surface rounded-xl p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-medium">{formatDateShort(a.starts_at)}, {formatTime(a.starts_at)}</p>
-                    <StatusBadge className={STATUS_TONE[a.status]}>{STATUS_LABELS[a.status]}</StatusBadge>
+                    <AppointmentStatusBadge status={a.status} />
                   </div>
                   {a.services.length > 0 && (
                     <p className="mt-1 truncate text-xs text-muted-foreground">{a.services.map((s) => s.name).join(", ")}</p>

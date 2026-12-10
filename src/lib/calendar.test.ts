@@ -1,11 +1,11 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { breakTimeError, calendarDayKind, calendarDays, groupCalendarAppointments, moveCalendar, scheduleAppointmentIntervals, toggleWorkDay, workHoursError } from "./calendar";
+import { breakTimeError, calendarDayKind, calendarDays, calendarMonthSummary, canAddCalendarAppointment, groupCalendarAppointments, moveCalendar, scheduleAppointmentIntervals, toggleWorkDay, workHoursError } from "./calendar";
 import { toDayKey } from "./format";
 import type { AppointmentFull, WorkDay } from "./types";
 
 describe("calendar rules", () => {
-  test("has day, week and month ranges", () => {
+  test("has day, week, month and year ranges", () => {
     const date = new Date(2026, 9, 21);
     assert.deepEqual(calendarDays(date, "day").map(toDayKey), ["2026-10-21"]);
     const week = calendarDays(date, "week");
@@ -13,6 +13,10 @@ describe("calendar rules", () => {
     assert.equal(toDayKey(week[0] ?? date), "2026-10-19");
     assert.equal(toDayKey(week[6] ?? date), "2026-10-25");
     assert.equal(calendarDays(date, "month").length, 42);
+    const year = calendarDays(date, "year");
+    assert.equal(year.length, 12);
+    assert.equal(toDayKey(year[0] ?? date), "2026-01-01");
+    assert.equal(toDayKey(year[11] ?? date), "2026-12-01");
   });
 
   test("distinguishes saved working and nonworking dates without inventing a schedule", () => {
@@ -78,6 +82,41 @@ describe("calendar rules", () => {
     assert.equal(toDayKey(moveCalendar(date, "day", 1)), "2026-02-01");
     assert.equal(toDayKey(moveCalendar(date, "week", -1)), "2026-01-24");
     assert.equal(toDayKey(moveCalendar(date, "month", 1)), "2026-02-28");
+    assert.equal(toDayKey(moveCalendar(new Date(2026, 5, 15), "year", 1)), "2027-06-15");
+    assert.equal(toDayKey(moveCalendar(new Date(2026, 5, 15), "year", -1)), "2025-06-15");
+  });
+
+  test("summarizes month appointments and working days for year view", () => {
+    const appointments = [
+      { id: "a1", starts_at: new Date(2026, 11, 2, 10).toISOString(), status: "planned" },
+      { id: "a2", starts_at: new Date(2026, 11, 15, 12).toISOString(), status: "completed" },
+      { id: "a3", starts_at: new Date(2026, 10, 20, 12).toISOString(), status: "planned" },
+    ] as AppointmentFull[];
+    const byDay = groupCalendarAppointments(appointments);
+    const schedule = [
+      { day: "2026-12-02", is_working: true },
+      { day: "2026-12-03", is_working: false },
+      { day: "2026-12-10", is_working: true },
+      { day: "2026-11-20", is_working: true },
+    ];
+    assert.deepEqual(calendarMonthSummary(2026, 11, byDay, schedule), { appointments: 2, workingDays: 2 });
+    assert.deepEqual(calendarMonthSummary(2026, 9, byDay, schedule), { appointments: 0, workingDays: 0 });
+  });
+
+  test("allows adding appointments only on today or future working days", () => {
+    const schedule = [
+      { day: "2026-10-18", is_working: true },
+      { day: "2026-10-19", is_working: true },
+      { day: "2026-10-20", is_working: false },
+      { day: "2026-10-22", is_working: true },
+    ];
+    const today = "2026-10-19";
+    assert.equal(canAddCalendarAppointment("2026-10-18", schedule, today), false);
+    assert.equal(canAddCalendarAppointment("2026-10-17", schedule, today), false);
+    assert.equal(canAddCalendarAppointment("2026-10-19", schedule, today), true);
+    assert.equal(canAddCalendarAppointment("2026-10-20", schedule, today), false);
+    assert.equal(canAddCalendarAppointment("2026-10-21", schedule, today), false);
+    assert.equal(canAddCalendarAppointment("2026-10-22", schedule, today), true);
   });
 });
 import { timelinePosition } from "./calendar";

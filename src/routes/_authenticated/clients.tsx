@@ -14,9 +14,9 @@ export const Route = createFileRoute("/_authenticated/clients")({
   validateSearch: (search: Record<string, unknown>): { q?: string } =>
     typeof search["q"] === "string" && search["q"] ? { q: search["q"] } : {},
   head: () => ({ meta: [
-    { title: "Клиенты — Lash CRM" },
+    { title: "Клиенты — Karine CRM" },
     { name: "description", content: "Клиенты мастера, контактные данные и история записей." },
-    { property: "og:title", content: "Клиенты — Lash CRM" },
+    { property: "og:title", content: "Клиенты — Karine CRM" },
     { property: "og:description", content: "Клиенты мастера, контактные данные и история записей." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

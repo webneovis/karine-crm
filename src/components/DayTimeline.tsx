@@ -1,16 +1,16 @@
 import { CalendarDays, Check, Clock, Coffee, MoreHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { StatusBadge } from "@/components/PageHeader";
+import { AppointmentStatusBadge } from "@/components/AppointmentStatusBadge";
 import { DayStatusIndicator } from "@/components/DayStatusIndicator";
 import { formatDayTitle, formatDuration, formatMoney, formatTime, minutesToTime, timeToMinutes, toDayKey, WEEKDAYS_SHORT } from "@/lib/format";
-import { calendarDayKind, timelinePosition } from "@/lib/calendar";
-import { STATUS_LABELS, STATUS_TONE, type AppointmentFull, type TimeBlock, type WorkDay } from "@/lib/types";
+import { calendarDayKind, canAddCalendarAppointment, timelinePosition } from "@/lib/calendar";
+import { STATUS_LABELS, type AppointmentFull, type TimeBlock, type WorkDay } from "@/lib/types";
 import type { ScheduleViewMode } from "@/hooks/useScheduleView";
 import { cn } from "@/lib/utils";
 
 export const HOUR_PX = 88;
-export const WEEK_HOUR_PX = 56;
+export const WEEK_HOUR_PX = 64;
 
 export type TimelineBreak = { id: string; from: number; to: number; title: string };
 
@@ -43,33 +43,152 @@ function BreakBlock({ b, top, height, compact }: { b: TimelineBreak; top: number
   );
 }
 
+function appointmentMeta(a: AppointmentFull, cur: string) {
+  const color = a.services[0]?.color ?? "var(--primary)";
+  const clientName = a.client ? `${a.client.first_name} ${a.client.last_name ?? ""}`.trim() : "Клиент удалён";
+  const servicesText = a.services.map((s) => s.name).join(", ") || "Без услуг";
+  const timeRange = `${formatTime(a.starts_at)}–${formatTime(a.ends_at)}`;
+  const durationText = formatDuration(a.total_duration);
+  const priceText = formatMoney(Number(a.total_price), cur);
+  return {
+    color,
+    clientName,
+    servicesText,
+    timeRange,
+    durationText,
+    priceText,
+    summary: `${timeRange} · ${clientName} · ${servicesText} · ${durationText} · ${priceText} · ${STATUS_LABELS[a.status]}`,
+  };
+}
+
+function TimePill({ timeRange }: { timeRange: string }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
+      <Clock className="size-3.5 text-primary" />
+      {timeRange}
+    </span>
+  );
+}
+
+function AppointmentMetaFooter({
+  leftText,
+  priceText,
+}: {
+  leftText: string;
+  priceText: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
+      <span className="text-xs font-medium text-muted-foreground">{leftText}</span>
+      <span className="text-sm font-semibold tabular-nums text-foreground">{priceText}</span>
+    </div>
+  );
+}
+
 function AppointmentBlock({
   a, top, height, cur, compact, onPick,
 }: {
   a: AppointmentFull; top: number; height: number; cur: string; compact?: boolean; onPick: (a: AppointmentFull) => void;
 }) {
-  const color = a.services[0]?.color ?? "var(--primary)";
-  const done = a.status === "completed";
-  const name = a.client ? `${a.client.first_name} ${a.client.last_name ?? ""}`.trim() : "—";
+  const { color, clientName, servicesText, priceText, summary } = appointmentMeta(a, cur);
+  const blockHeight = Math.max(height - 2, 20);
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={() => onPick(a)}
+        title={summary}
+        className="group absolute inset-x-1 flex cursor-pointer flex-col justify-between overflow-hidden rounded-lg border border-border bg-card py-1.5 pl-3 pr-2 text-left shadow-sm transition-all hover:border-border/80 hover:bg-accent/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        style={{ top: top + 1, height: blockHeight }}
+      >
+        <span aria-hidden className="absolute inset-y-1.5 left-1 w-1 rounded-full" style={{ backgroundColor: color }} />
+
+        {blockHeight < 42 ? (
+          <div className="flex h-full items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] font-semibold text-foreground">{clientName}</span>
+            <span className="shrink-0 text-[10px] font-semibold tabular-nums text-foreground">{priceText}</span>
+          </div>
+        ) : blockHeight < 76 ? (
+          <>
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-[11px] font-semibold text-foreground">{clientName}</span>
+              <span className="shrink-0 text-[10px] font-semibold tabular-nums text-foreground">{priceText}</span>
+            </div>
+            <div className="flex items-center justify-between gap-1">
+              <p className="truncate text-[10px] text-muted-foreground">{servicesText}</p>
+              <AppointmentStatusBadge status={a.status} compact />
+            </div>
+          </>
+        ) : (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-1">
+              <AppointmentStatusBadge status={a.status} compact />
+              <span className="shrink-0 text-[11px] font-semibold tabular-nums text-foreground">{priceText}</span>
+            </div>
+            <p className="truncate text-xs font-semibold leading-snug text-foreground">{clientName}</p>
+            {blockHeight >= 96 && (
+              <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{servicesText}</p>
+            )}
+          </div>
+        )}
+      </button>
+    );
+  }
+
   return (
     <button
+      type="button"
       onClick={() => onPick(a)}
+      title={summary}
       className={cn(
-        "absolute inset-x-1 overflow-hidden rounded-md border-l-4 bg-card text-left shadow-sm ring-1 ring-border transition hover:shadow-md",
-        compact ? "px-1.5 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
-        done && "opacity-60",
+        "group absolute inset-x-1 flex cursor-pointer flex-col justify-between overflow-hidden rounded-xl border border-border bg-card pl-4 pr-3 text-left shadow-sm transition-all hover:border-border/80 hover:bg-accent/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        blockHeight < 58 ? "py-1" : blockHeight < 96 ? "py-2" : "py-2.5",
       )}
-      style={{ top: top + 1, height: height - 2, borderLeftColor: color }}
+      style={{ top: top + 1, height: blockHeight }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className={cn("truncate font-medium", compact ? "text-[11px]" : "text-sm")}>{name}</span>
-        {!compact && <StatusBadge className={STATUS_TONE[a.status]}>{STATUS_LABELS[a.status]}</StatusBadge>}
-      </div>
-      <div className="truncate text-muted-foreground">
-        {formatTime(a.starts_at)}–{formatTime(a.ends_at)}
-        {!compact && <> · {a.services.map((x) => x.name).join(", ") || "Без услуги"}</>}
-        {!compact && Number(a.total_price) > 0 && ` · ${formatMoney(Number(a.total_price), cur)}`}
-      </div>
+      <span
+        aria-hidden
+        className={cn("absolute left-1.5 w-1 rounded-full", blockHeight < 52 ? "inset-y-1.5" : "inset-y-2.5")}
+        style={{ backgroundColor: color }}
+      />
+
+      {blockHeight < 58 ? (
+        <div className="flex h-full items-center justify-between gap-2">
+          <span className="truncate text-sm font-semibold text-foreground">{clientName}</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-xs font-semibold tabular-nums text-foreground">{priceText}</span>
+            <AppointmentStatusBadge status={a.status} />
+          </div>
+        </div>
+      ) : blockHeight < 96 ? (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-semibold leading-tight text-foreground">{clientName}</span>
+            <AppointmentStatusBadge status={a.status} />
+          </div>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="truncate text-muted-foreground">{servicesText}</span>
+            <span className="shrink-0 font-semibold tabular-nums text-foreground">{priceText}</span>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-sm font-semibold leading-snug text-foreground sm:text-base">{clientName}</p>
+              <AppointmentStatusBadge status={a.status} />
+            </div>
+            <p className="truncate text-xs text-muted-foreground sm:text-sm">{servicesText}</p>
+            {a.comment && blockHeight >= 132 && (
+              <p className="line-clamp-2 rounded-md bg-muted/40 px-2 py-1 text-xs text-muted-foreground">
+                {a.comment}
+              </p>
+            )}
+          </div>
+          <AppointmentMetaFooter leftText="Стоимость" priceText={priceText} />
+        </>
+      )}
     </button>
   );
 }
@@ -102,21 +221,37 @@ export function ViewModeMenu({ mode, onChange }: { mode: ScheduleViewMode; onCha
 
 /** Карточка записи в ленте: время, клиент, услуги, длительность, стоимость, статус. */
 export function AppointmentCard({ a, cur, onPick }: { a: AppointmentFull; cur: string; onPick: (a: AppointmentFull) => void }) {
+  const { color, clientName, servicesText, timeRange, durationText, priceText } = appointmentMeta(a, cur);
+
   return (
-    <Button variant="ghost" onClick={() => onPick(a)} className="h-auto w-full justify-start whitespace-normal rounded-xl border border-border bg-card px-3 py-3 text-left shadow-sm transition hover:shadow-md">
-      <div className="flex min-w-0 flex-1 gap-3">
-        <div className="flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums">
-          <Clock className="size-3.5 text-muted-foreground" />{formatTime(a.starts_at)}–{formatTime(a.ends_at)}
-        </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="break-words font-semibold">{a.client ? `${a.client.first_name} ${a.client.last_name ?? ""}`.trim() : "Клиент удалён"}</div>
-          <div className="break-words text-xs font-normal text-muted-foreground">{a.services.map((s) => s.name).join(", ") || "Без услуг"}</div>
-          <div className="text-xs font-normal text-muted-foreground">{formatDuration(a.total_duration)} · {formatMoney(a.total_price, cur)}</div>
-          {a.comment && <p className="break-words text-xs font-normal text-muted-foreground">{a.comment}</p>}
-          <StatusBadge className={STATUS_TONE[a.status]}>{STATUS_LABELS[a.status]}</StatusBadge>
-        </div>
+    <button
+      type="button"
+      onClick={() => onPick(a)}
+      className="group relative flex w-full cursor-pointer flex-col gap-2.5 overflow-hidden rounded-xl border border-border bg-card py-3.5 pl-5 pr-4 text-left shadow-sm transition-all hover:border-border/80 hover:bg-accent/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-3 left-1.5 w-1 rounded-full"
+        style={{ backgroundColor: color }}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TimePill timeRange={timeRange} />
+        <AppointmentStatusBadge status={a.status} />
       </div>
-    </Button>
+
+      <div className="min-w-0 space-y-1">
+        <p className="break-words text-base font-semibold leading-snug text-foreground">{clientName}</p>
+        <p className="break-words text-xs leading-relaxed text-muted-foreground sm:text-sm">{servicesText}</p>
+        {a.comment && (
+          <p className="mt-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 break-words text-xs text-muted-foreground">
+            {a.comment}
+          </p>
+        )}
+      </div>
+
+      <AppointmentMetaFooter leftText={durationText} priceText={priceText} />
+    </button>
   );
 }
 
@@ -163,11 +298,12 @@ export function DayFeed({ items, breaks, cur, onPick, countLabel }: {
 }
 
 /** Недельная лента: каждый день недели отдельным блоком со своими записями и перерывами. */
-export function WeekFeed({ days, workDays, blocks, itemsByDay, cur, onPick, onAdd }: {
+export function WeekFeed({ days, workDays, blocks, itemsByDay, todayKey = toDayKey(new Date()), cur, onPick, onAdd }: {
   days: Date[];
   workDays: WorkDay[];
   blocks: TimeBlock[];
   itemsByDay: Map<string, AppointmentFull[]>;
+  todayKey?: string;
   cur: string;
   onPick: (a: AppointmentFull) => void;
   onAdd: (d: Date) => void;
@@ -180,6 +316,7 @@ export function WeekFeed({ days, workDays, blocks, itemsByDay, cur, onPick, onAd
         const schedule = workDays.find((w) => w.day === key);
         const items = itemsByDay.get(key) ?? [];
         const breaks = kind === "working" ? dayBreaks(schedule, blocks, key) : [];
+        const canAdd = canAddCalendarAppointment(key, workDays, todayKey);
         return (
           <section key={key} aria-label={`Расписание: ${formatDayTitle(d)}`} className="surface rounded-xl p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -193,7 +330,7 @@ export function WeekFeed({ days, workDays, blocks, itemsByDay, cur, onPick, onAd
                 {kind !== "off" && (items.length
                   ? <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-primary">Записей: {items.length}</span>
                   : <span className="text-xs text-muted-foreground">Записей нет</span>)}
-                {kind !== "off" && (
+                {canAdd && (
                   <Button
                     size="icon"
                     className="size-7 rounded-md bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90 active:bg-primary/80 focus-visible:ring-primary/40"
@@ -317,6 +454,7 @@ export function WeekTimeline({
             const kind = calendarDayKind(key, workDays);
             const schedule = schedules[i];
             const count = (itemsByDay.get(key) ?? []).length;
+            const canAdd = canAddCalendarAppointment(key, workDays, todayKey);
             return (
               <div key={key} data-day={key} data-day-kind={kind} className={cn("relative min-w-0 p-2", kind === "working" ? "bg-success/10" : kind === "off" ? "bg-destructive/10" : "bg-background")}>
                 <div className="flex items-center justify-between gap-1">
@@ -328,7 +466,7 @@ export function WeekTimeline({
                   >
                     <DayStatusIndicator kind={kind} /><span className="truncate">{WEEKDAYS_SHORT[(d.getDay() + 6) % 7]}, {d.getDate()}</span>
                   </Button>
-                  {kind !== "off" && (
+                  {canAdd && (
                     <Button
                       size="icon"
                       className="size-6 shrink-0 rounded-md bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90 active:bg-primary/80 focus-visible:ring-primary/40"

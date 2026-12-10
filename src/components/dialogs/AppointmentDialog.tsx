@@ -35,6 +35,7 @@ import { findConflict } from "@/lib/scheduling";
 import { formatDuration, formatMoney, minutesToTime, toDayKey } from "@/lib/format";
 import { STATUS_LABELS, type AppointmentFull, type AppointmentStatus } from "@/lib/types";
 import { normalizeAppointmentStatus, isCalendarAppointment } from "@/lib/appointment-status";
+import { AppointmentStatusBadge } from "@/components/AppointmentStatusBadge";
 import { RescheduleDialog } from "./RescheduleDialog";
 
 export function AppointmentDialog({
@@ -255,7 +256,10 @@ export function AppointmentDialog({
                 <SelectContent>
                   {Object.entries(STATUS_LABELS).filter(([value]) => value !== "rescheduled").map(([value, label]) => (
                     <SelectItem key={value} value={value}>
-                      {label}
+                      <span className="inline-flex items-center gap-2">
+                        <AppointmentStatusBadge status={value as AppointmentStatus} compact />
+                        <span>{label}</span>
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>

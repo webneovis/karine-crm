@@ -79,10 +79,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lash CRM — записи и клиенты" },
+      { title: "Karine CRM — записи и клиенты" },
       { name: "description", content: "CRM для лешмейкера и бровиста: клиенты, записи и рабочий график." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lash CRM — записи и клиенты" },
+      { property: "og:title", content: "Karine CRM — записи и клиенты" },
       { property: "og:description", content: "CRM для лешмейкера и бровиста: клиенты, записи и рабочий график." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -12,12 +12,12 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Вход — Lash CRM для лешмейкера" },
+      { title: "Вход — Karine CRM для лешмейкера" },
       {
         name: "description",
         content: "Войдите в CRM для лешмейкера и бровиста: записи, клиенты, график и аналитика.",
       },
-      { property: "og:title", content: "Вход — Lash CRM для лешмейкера" },
+      { property: "og:title", content: "Вход — Karine CRM для лешмейкера" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {
@@ -108,7 +108,7 @@ function AuthPage() {
           <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <Sparkles className="size-4" />
           </div>
-          <span className="font-semibold">Lash CRM</span>
+          <span className="font-semibold">Karine CRM</span>
         </div>
         <div className="max-w-md">
           <h2 className="text-3xl font-semibold leading-tight tracking-tight">
