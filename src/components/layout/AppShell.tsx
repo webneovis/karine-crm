@@ -8,7 +8,9 @@ import {
   LogOut,
   Ellipsis,
   Menu,
+  Moon,
   Sparkles,
+  Sun,
   Users,
   CalendarClock,
   X,
@@ -16,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useSignOut } from "@/hooks/useSignOut";
-import { useProfile, useSignedUrl } from "@/lib/api";
+import { useProfile, useSignedUrl, useUpdateProfile } from "@/lib/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationsMenu } from "@/components/NotificationsMenu";
 import { GlobalSearch, SearchTrigger } from "@/components/GlobalSearch";
@@ -120,6 +122,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile } = useProfile();
   const { data: avatarUrl } = useSignedUrl(profile?.avatar_url);
+  const updateProfile = useUpdateProfile();
   const signOut = useSignOut();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -151,7 +154,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Sparkles className="size-4" />
           </div>
           <div>
-            <p className="text-sm font-semibold leading-none">Karine CRM</p>
+            <p className="text-sm font-semibold leading-none">
+              Karine <span className="text-success dark:text-primary">CRM</span>
+            </p>
             <p className="mt-1 text-xs text-muted-foreground">Записи и клиенты</p>
           </div>
         </div>
@@ -168,7 +173,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SheetTrigger>
             <SheetContent side="left" hideClose className="flex w-72 flex-col gap-0 px-4 py-6">
               <div className="mb-6 flex items-center justify-between px-2">
-                <SheetTitle className="text-base leading-none">Karine CRM</SheetTitle>
+                <SheetTitle className="text-base leading-none">
+                  Karine <span className="text-success dark:text-primary">CRM</span>
+                </SheetTitle>
                 <SheetClose className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
                   <X className="size-4" />
                   <span className="sr-only">Закрыть меню</span>
@@ -177,18 +184,32 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="flex-1 overflow-y-auto">
                 <NavLinks onNavigate={() => setMobileOpen(false)} />
               </div>
-              <div className="mt-4 border-t border-border pt-4">
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-4">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
                     void signOut();
                   }}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground"
+                  className="flex flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground"
                 >
                   <LogOut className="size-[18px]" />
                   Выйти
                 </button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  disabled={updateProfile.isPending}
+                  aria-label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
+                  title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
+                  onClick={() =>
+                    updateProfile.mutate({ theme: theme === "dark" ? "light" : "dark" })
+                  }
+                  className="size-9 shrink-0 rounded-lg"
+                >
+                  {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                </Button>
               </div>
             </SheetContent>
           </Sheet>

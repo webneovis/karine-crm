@@ -108,7 +108,9 @@ function AuthPage() {
           <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <Sparkles className="size-4" />
           </div>
-          <span className="font-semibold">Karine CRM</span>
+          <span className="font-semibold">
+            Karine <span className="text-success dark:text-primary">CRM</span>
+          </span>
         </div>
         <div className="max-w-md">
           <h2 className="text-3xl font-semibold leading-tight tracking-tight">

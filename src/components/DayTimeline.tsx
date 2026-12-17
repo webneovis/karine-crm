@@ -1,6 +1,6 @@
-import { CalendarDays, Check, Clock, Coffee, MoreHorizontal, Plus } from "lucide-react";
+import { CalendarDays, Clock, Coffee, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AppointmentStatusBadge } from "@/components/AppointmentStatusBadge";
 import { DayStatusIndicator } from "@/components/DayStatusIndicator";
 import { formatDayTitle, formatDuration, formatMoney, formatTime, minutesToTime, timeToMinutes, toDayKey, WEEKDAYS_SHORT } from "@/lib/format";
@@ -193,29 +193,21 @@ function AppointmentBlock({
   );
 }
 
-/** Меню переключения способа отображения расписания: таймлайн или лента. */
+/** Переключатель способа отображения расписания: таймлайн или лента. */
 export function ViewModeMenu({ mode, onChange }: { mode: ScheduleViewMode; onChange: (mode: ScheduleViewMode) => void }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="size-8 rounded-lg" aria-label="Способ отображения расписания">
-          <MoreHorizontal className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-44">
-        {([["timeline", "Таймлайн"], ["feed", "Лента"]] as const).map(([value, label]) => (
-          <DropdownMenuItem
-            key={value}
-            onSelect={() => onChange(value)}
-            aria-current={mode === value}
-            className={cn("flex items-center justify-between", mode === value && "font-semibold text-primary")}
-          >
-            {label}
-            {mode === value && <Check className="size-3.5" />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ToggleGroup
+      type="single"
+      value={mode}
+      aria-label="Способ отображения расписания"
+      className="grid w-full grid-cols-2 rounded-lg border border-border p-1 sm:inline-flex sm:w-auto"
+      onValueChange={(value) => {
+        if (value === "timeline" || value === "feed") onChange(value);
+      }}
+    >
+      <ToggleGroupItem value="timeline" className="px-3 sm:px-4">Таймлайн</ToggleGroupItem>
+      <ToggleGroupItem value="feed" className="px-3 sm:px-4">Лента</ToggleGroupItem>
+    </ToggleGroup>
   );
 }
 

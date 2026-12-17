@@ -86,7 +86,7 @@ function Dashboard() {
         </div>
       ) : (
         <>
-          <div className="mb-2 flex justify-start"><ViewModeMenu mode={viewMode} onChange={setViewMode} /></div>
+          <div className="mb-3"><ViewModeMenu mode={viewMode} onChange={setViewMode} /></div>
           {viewMode === "timeline" ? (
             <Timeline
               start={timeToMinutes(schedule.start_time)}

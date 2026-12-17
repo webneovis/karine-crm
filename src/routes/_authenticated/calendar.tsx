@@ -111,7 +111,7 @@ function CalendarPage() {
           <p className="py-6 text-sm text-destructive">Не удалось загрузить данные.</p>
         ) : kind === "working" && schedule ? (
           <>
-            <div className="mb-2 flex justify-start"><ViewModeMenu mode={viewMode} onChange={setViewMode} /></div>
+            <div className="mb-3"><ViewModeMenu mode={viewMode} onChange={setViewMode} /></div>
             {viewMode === "timeline" ? (
               <Timeline
                 start={timeToMinutes(schedule.start_time)}
@@ -266,7 +266,7 @@ function CalendarPage() {
         <p className="py-6 text-sm text-muted-foreground">Загрузка…</p>
       ) : (
         <section aria-label="Расписание недели" className="border-t border-border pt-4">
-          <div className="mb-2 flex justify-start"><ViewModeMenu mode={viewMode} onChange={setViewMode} /></div>
+          <div className="mb-3"><ViewModeMenu mode={viewMode} onChange={setViewMode} /></div>
           {viewMode === "timeline" ? (
             <WeekTimeline
               days={days}
