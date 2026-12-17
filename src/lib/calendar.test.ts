@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { breakTimeError, calendarDayKind, calendarDays, calendarMonthSummary, canAddCalendarAppointment, groupCalendarAppointments, moveCalendar, scheduleAppointmentIntervals, toggleWorkDay, workHoursError } from "./calendar";
+import { breakTimeError, calendarDayKind, calendarDays, calendarMonthSummary, canAddCalendarAppointment, centeredWeekDays, groupCalendarAppointments, moveCalendar, scheduleAppointmentIntervals, toggleWorkDay, workHoursError } from "./calendar";
 import { toDayKey } from "./format";
 import type { AppointmentFull, WorkDay } from "./types";
 
@@ -17,6 +17,28 @@ describe("calendar rules", () => {
     assert.equal(year.length, 12);
     assert.equal(toDayKey(year[0] ?? date), "2026-01-01");
     assert.equal(toDayKey(year[11] ?? date), "2026-12-01");
+  });
+
+  test("centers a rolling seven-day range on today across month boundaries", () => {
+    const days = centeredWeekDays(new Date(2026, 11, 17, 16, 13));
+    assert.deepEqual(days.map(toDayKey), [
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-19",
+      "2026-12-20",
+    ]);
+    assert.deepEqual(centeredWeekDays(new Date(2027, 0, 1)).map(toDayKey), [
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03",
+      "2027-01-04",
+    ]);
   });
 
   test("distinguishes saved working and nonworking dates without inventing a schedule", () => {

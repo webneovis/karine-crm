@@ -15,6 +15,11 @@ export function calendarDays(date: Date, view: CalendarView): Date[] {
   return Array.from({ length: view === "month" ? 42 : 7 }, (_, i) => addDays(start, i));
 }
 
+/** Seven consecutive dates with the given day in the middle. */
+export function centeredWeekDays(date: Date): Date[] {
+  return Array.from({ length: 7 }, (_, index) => addDays(date, index - 3));
+}
+
 export function moveCalendar(date: Date, view: CalendarView, direction: number): Date {
   if (view === "month") return addMonths(date, direction);
   if (view === "year") return addYears(date, direction);

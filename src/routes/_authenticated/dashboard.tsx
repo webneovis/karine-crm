@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, Plus, Sofa } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/PageHeader";
 import { AppointmentDialog } from "@/components/dialogs/AppointmentDialog";
 import { DayFeed, Timeline, ViewModeMenu, dayBreaks } from "@/components/DayTimeline";
 import { useAppointments, useProfile, useTimeBlocks, useWorkDays } from "@/lib/api";
 import { useScheduleView } from "@/hooks/useScheduleView";
-import { formatDayTitle, formatTime, timeToMinutes, toDayKey } from "@/lib/format";
-import { calendarDayKind, formatCountdown, nextUpcomingAppointment, timelineAppointments } from "@/lib/calendar";
+import { WEEKDAYS_SHORT, formatDayTitle, formatTime, timeToMinutes, toDayKey } from "@/lib/format";
+import { calendarDayKind, centeredWeekDays, formatCountdown, nextUpcomingAppointment, timelineAppointments } from "@/lib/calendar";
 import { type AppointmentFull } from "@/lib/types";
 import { isCancellation } from "@/lib/appointment-status";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [
@@ -40,27 +40,69 @@ function Dashboard() {
   const { data: workDays = [], isLoading } = useWorkDays();
   const { data: blocks = [] } = useTimeBlocks();
   const { data: profile } = useProfile();
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<AppointmentFull | null>(null);
-  const [viewMode, setViewMode] = useScheduleView();
-  const cur = profile?.currency ?? "UAH";
   const now = useNow();
   const today = toDayKey(now);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<AppointmentFull | null>(null);
+  const [selectedDay, setSelectedDay] = useState(today);
+  const [newStart, setNewStart] = useState(() => new Date());
+  const [viewMode, setViewMode] = useScheduleView();
+  const cur = profile?.currency ?? "UAH";
+  const weekDays = centeredWeekDays(now);
   const kind = calendarDayKind(today, workDays);
   const schedule = workDays.find((w) => w.day === today);
   const items = useMemo(() => timelineAppointments(appts, today), [appts, today]);
   const cancelled = appts.filter((a) => isCancellation(a.status) && toDayKey(new Date(a.starts_at)) === today);
 
   const next = nextUpcomingAppointment(appts, now);
-  const openAppt = (a: AppointmentFull | null) => { setEditing(a); setOpen(true); };
+  const openAppt = (a: AppointmentFull) => { setEditing(a); setOpen(true); };
+  const openNewAppt = () => {
+    setEditing(null);
+    setNewStart(selectedDay === today ? new Date() : new Date(`${selectedDay}T10:00:00`));
+    setOpen(true);
+  };
 
   return (
     <div className="animate-rise">
-      <PageHeader
-        title="Расписание на сегодня"
-        description={formatDayTitle(now)}
-        actions={<Button onClick={() => openAppt(null)}><Plus className="mr-1 size-4" /> Запись</Button>}
-      />
+      <section aria-label="Выбор дня для новой записи" className="mb-4">
+        <div className="surface grid grid-cols-7 gap-1 p-2 sm:gap-2 sm:p-3">
+          {weekDays.map((day) => {
+            const key = toDayKey(day);
+            const selected = key === selectedDay;
+            const isToday = key === today;
+            const label = formatDayTitle(day);
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-label={label}
+                aria-pressed={selected}
+                aria-current={isToday ? "date" : undefined}
+                title={label}
+                onClick={() => setSelectedDay(key)}
+                className={cn(
+                  "flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2.5 transition-colors duration-200 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:py-3",
+                  selected
+                    ? "bg-primary text-primary-foreground shadow-soft hover:bg-primary/90 hover:text-primary-foreground"
+                    : isToday
+                      ? "bg-accent/60 text-accent-foreground ring-1 ring-inset ring-primary/30"
+                      : "text-foreground",
+                )}
+              >
+                <span className={cn("text-[11px] font-medium uppercase sm:text-xs", selected ? "text-primary-foreground/75" : "text-muted-foreground")}>
+                  {WEEKDAYS_SHORT[(day.getDay() + 6) % 7] ?? ""}
+                </span>
+                <span className="text-sm font-semibold tabular-nums sm:text-base">
+                  {String(day.getDate()).padStart(2, "0")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <Button onClick={openNewAppt} className="mt-3 h-11 w-full rounded-xl px-6 text-base sm:w-auto">
+          <Plus /> Запись
+        </Button>
+      </section>
       {next && (
         <div className="surface mb-3 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm">
           <Clock className="size-4 shrink-0 text-primary" />
@@ -124,7 +166,7 @@ function Dashboard() {
           </ul>
         </section>
       )}
-      <AppointmentDialog open={open} onOpenChange={setOpen} appointment={editing} />
+      <AppointmentDialog open={open} onOpenChange={setOpen} appointment={editing} defaultStart={newStart} />
     </div>
   );
 }

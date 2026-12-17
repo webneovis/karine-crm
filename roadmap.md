@@ -1,3 +1,8 @@
+# Dashboard week picker
+- [x] Replace the dashboard heading with a seven-day picker centered on today.
+- [x] Open new appointments for the selected day with a full-width phone button.
+- [x] Test the rolling date range and verify phone/desktop behavior without changing the daily schedule below.
+
 # Schedule day settings refinement
 - [x] Polish work hours and compact chronological break list with add/edit dialogs and deletion.
 - [x] Validate break intervals against work hours, other breaks and appointments; test rules.
