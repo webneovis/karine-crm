@@ -1,3 +1,8 @@
+# Overview selected-day content
+- [x] Use the selected day for appointments, working hours, breaks and cancellations.
+- [x] Distinguish today from other days in day-off and unset-schedule messages; hide today-only indicators elsewhere.
+- [ ] Test selected-date filtering and verify the day picker in the signed-in browser.
+
 # Dashboard week picker
 - [x] Replace the dashboard heading with a seven-day picker centered on today.
 - [x] Open new appointments for the selected day with a full-width phone button.

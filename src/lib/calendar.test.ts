@@ -141,7 +141,7 @@ describe("calendar rules", () => {
     assert.equal(canAddCalendarAppointment("2026-10-22", schedule, today), true);
   });
 });
-import { timelinePosition } from "./calendar";
+import { timelineAppointments, timelinePosition } from "./calendar";
 
 describe("schedule validators", () => {
   test("break cannot overlap an appointment, but may touch its boundary", () => {
@@ -180,6 +180,19 @@ describe("schedule validators", () => {
 });
 
 describe("daily timeline", () => {
+  test("shows only the selected day's planned and completed appointments in chronological order", () => {
+    const appointments = [
+      { id: "today", starts_at: new Date(2026, 11, 17, 12).toISOString(), status: "planned" },
+      { id: "future-late", starts_at: new Date(2026, 11, 18, 15).toISOString(), status: "completed" },
+      { id: "future-early", starts_at: new Date(2026, 11, 18, 10).toISOString(), status: "planned" },
+      { id: "cancelled", starts_at: new Date(2026, 11, 18, 11).toISOString(), status: "cancelled_by_client" },
+      { id: "past", starts_at: new Date(2026, 11, 16, 9).toISOString(), status: "completed" },
+    ] as AppointmentFull[];
+    assert.deepEqual(timelineAppointments(appointments, "2026-12-17").map(a => a.id), ["today"]);
+    assert.deepEqual(timelineAppointments(appointments, "2026-12-18").map(a => a.id), ["future-early", "future-late"]);
+    assert.deepEqual(timelineAppointments(appointments, "2026-12-16").map(a => a.id), ["past"]);
+    assert.deepEqual(timelineAppointments(appointments, "2026-12-19"), []);
+  });
   test("13:26 sits proportionally between 13:00 and 14:00 and hides outside hours", () => {
     const pos = timelinePosition(13 * 60 + 26, 9 * 60, 18 * 60);
     assert.ok(pos !== null && Math.abs(pos - (266 / 540)) < 1e-9);

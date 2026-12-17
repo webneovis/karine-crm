@@ -14,10 +14,10 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [
-    { title: "Расписание на сегодня — Karine CRM" },
-    { name: "description", content: "Временная шкала записей мастера на текущий день." },
-    { property: "og:title", content: "Расписание на сегодня — Karine CRM" },
-    { property: "og:description", content: "Временная шкала записей мастера на текущий день." },
+    { title: "Обзор записей — Karine CRM" },
+    { name: "description", content: "Записи, рабочие часы и перерывы мастера на выбранный день." },
+    { property: "og:title", content: "Обзор записей — Karine CRM" },
+    { property: "og:description", content: "Записи, рабочие часы и перерывы мастера на выбранный день." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -49,12 +49,13 @@ function Dashboard() {
   const [viewMode, setViewMode] = useScheduleView();
   const cur = profile?.currency ?? "UAH";
   const weekDays = centeredWeekDays(now);
-  const kind = calendarDayKind(today, workDays);
-  const schedule = workDays.find((w) => w.day === today);
-  const items = useMemo(() => timelineAppointments(appts, today), [appts, today]);
-  const cancelled = appts.filter((a) => isCancellation(a.status) && toDayKey(new Date(a.starts_at)) === today);
+  const isSelectedToday = selectedDay === today;
+  const kind = calendarDayKind(selectedDay, workDays);
+  const schedule = workDays.find((w) => w.day === selectedDay);
+  const items = useMemo(() => timelineAppointments(appts, selectedDay), [appts, selectedDay]);
+  const cancelled = appts.filter((a) => isCancellation(a.status) && toDayKey(new Date(a.starts_at)) === selectedDay);
 
-  const next = nextUpcomingAppointment(appts, now);
+  const next = isSelectedToday && kind === "working" ? nextUpcomingAppointment(appts, now) : null;
   const openAppt = (a: AppointmentFull) => { setEditing(a); setOpen(true); };
   const openNewAppt = () => {
     setEditing(null);
@@ -64,7 +65,7 @@ function Dashboard() {
 
   return (
     <div className="animate-rise">
-      <section aria-label="Выбор дня для новой записи" className="mb-4">
+      <section aria-label="Выбор дня" className="mb-4">
         <div className="surface grid grid-cols-7 gap-1 p-2 sm:gap-2 sm:p-3">
           {weekDays.map((day) => {
             const key = toDayKey(day);
@@ -119,12 +120,12 @@ function Dashboard() {
           <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Sofa className="size-9" />
           </div>
-          <p className="text-2xl font-semibold tracking-tight">Сегодня ты отдыхаешь</p>
+          <p className="text-2xl font-semibold tracking-tight">{isSelectedToday ? "Сегодня ты отдыхаешь" : "В этот день ты отдыхаешь"}</p>
           <p className="text-sm text-muted-foreground">Наберись сил — впереди новые клиенты</p>
         </div>
       ) : kind === "unscheduled" || !schedule ? (
         <div className="surface rounded-xl px-6 py-16 text-center text-sm text-muted-foreground">
-          График на сегодня не задан. Укажите рабочие часы в разделе «График».
+          {isSelectedToday ? "График на сегодня не задан." : "График на этот день не задан."} Укажите рабочие часы в разделе «График».
         </div>
       ) : (
         <>
@@ -133,9 +134,9 @@ function Dashboard() {
             <Timeline
               start={timeToMinutes(schedule.start_time)}
               end={timeToMinutes(schedule.end_time)}
-              breaks={dayBreaks(schedule, blocks, today)}
+              breaks={dayBreaks(schedule, blocks, selectedDay)}
               items={items}
-              nowMin={minutesOf(now)}
+              nowMin={isSelectedToday ? minutesOf(now) : null}
               cur={cur}
               onPick={openAppt}
               {...(items.length ? { countLabel: `Записей: ${items.length}` } : {})}
@@ -143,7 +144,7 @@ function Dashboard() {
           ) : (
             <DayFeed
               items={items}
-              breaks={dayBreaks(schedule, blocks, today)}
+              breaks={dayBreaks(schedule, blocks, selectedDay)}
               cur={cur}
               onPick={openAppt}
               {...(items.length ? { countLabel: `Записей: ${items.length}` } : {})}
