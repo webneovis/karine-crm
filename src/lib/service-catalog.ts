@@ -21,3 +21,24 @@ export function servicesInCategory<T extends { category_id: string | null }>(ser
 export function categoryServiceColor(category: { color: string } | null) {
   return category?.color ?? "#7c8ea3";
 }
+
+/** Groups services by category (preserving category order, uncategorized last) and sorts alphabetically within each group. */
+export function groupServicesByCategory<T extends { name: string; category_id: string | null }>(
+  services: readonly T[],
+  categories: readonly { id: string; name: string }[],
+) {
+  const byName = (a: T, b: T) => a.name.localeCompare(b.name, "ru", { sensitivity: "base" });
+  const groups: Array<{ id: string | null; name: string; items: T[] }> = [];
+
+  for (const category of categories) {
+    const items = services.filter((s) => s.category_id === category.id).sort(byName);
+    if (items.length > 0) groups.push({ id: category.id, name: category.name, items });
+  }
+
+  const uncategorized = services.filter((s) => !s.category_id || !categories.some((c) => c.id === s.category_id)).sort(byName);
+  if (uncategorized.length > 0) {
+    groups.push({ id: null, name: "Без категории", items: uncategorized });
+  }
+
+  return groups;
+}

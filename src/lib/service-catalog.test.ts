@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoryServiceColor, categoryServiceCount, hasDuplicateCatalogName, resolveCategoryFilter, servicesInCategory } from "./service-catalog";
+import { categoryServiceColor, categoryServiceCount, groupServicesByCategory, hasDuplicateCatalogName, resolveCategoryFilter, servicesInCategory } from "./service-catalog";
 
 test("category names ignore case", () => {
   assert.equal(hasDuplicateCatalogName([{ id: "a", name: "Косметология" }], "КОСМЕТОЛОГИЯ"), true);
@@ -39,4 +39,27 @@ test("service display color follows category changes", () => {
   assert.equal(categoryServiceColor(category), "#8aa6c1");
   category.color = "#8fbcae";
   assert.equal(categoryServiceColor(category), "#8fbcae");
+});
+
+test("groups services by category and sorts alphabetically inside each category", () => {
+  const categories = [
+    { id: "brows", name: "Брови" },
+    { id: "lashes", name: "Ресницы" },
+  ];
+  const services = [
+    { id: "1", name: "Снятие", category_id: "brows" },
+    { id: "2", name: "Коррекция", category_id: "brows" },
+    { id: "3", name: "Наращивание 2Д", category_id: "lashes" },
+    { id: "4", name: "Доп. услуга", category_id: null },
+    { id: "5", name: "Наращивание 1Д", category_id: "lashes" },
+  ];
+  const grouped = groupServicesByCategory(services, categories);
+  assert.deepEqual(
+    grouped.map((g) => ({ name: g.name, items: g.items.map((i) => i.name) })),
+    [
+      { name: "Брови", items: ["Коррекция", "Снятие"] },
+      { name: "Ресницы", items: ["Наращивание 1Д", "Наращивание 2Д"] },
+      { name: "Без категории", items: ["Доп. услуга"] },
+    ],
+  );
 });

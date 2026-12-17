@@ -248,11 +248,11 @@ export function ClientDialog({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="grid grid-cols-2 gap-3 sm:space-x-0">
+          <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)}>
             Отмена
           </Button>
-          <Button onClick={submit} disabled={save.isPending}>
+          <Button className="w-full" onClick={submit} disabled={save.isPending}>
             {save.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
             Сохранить
           </Button>

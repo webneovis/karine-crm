@@ -4,7 +4,6 @@ import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -14,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -24,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import {
   useAppointments,
+  useCategories,
   useClients,
   useProfile,
   useSaveAppointment,
@@ -33,6 +32,7 @@ import {
 } from "@/lib/api";
 import { findConflict } from "@/lib/scheduling";
 import { formatDuration, formatMoney, minutesToTime, toDayKey } from "@/lib/format";
+import { groupServicesByCategory } from "@/lib/service-catalog";
 import { STATUS_LABELS, type AppointmentFull, type AppointmentStatus } from "@/lib/types";
 import { normalizeAppointmentStatus, isCalendarAppointment } from "@/lib/appointment-status";
 import { AppointmentStatusBadge } from "@/components/AppointmentStatusBadge";
@@ -53,6 +53,7 @@ export function AppointmentDialog({
 }) {
   const { data: clients = [] } = useClients();
   const { data: services = [] } = useServices();
+  const { data: categories = [] } = useCategories();
   const { data: appointments = [] } = useAppointments();
   const { data: workDays = [] } = useWorkDays();
   const { data: blocks = [] } = useTimeBlocks();
@@ -65,6 +66,8 @@ export function AppointmentDialog({
   const [selected, setSelected] = useState<string[]>([]);
   const [day, setDay] = useState(toDayKey(new Date()));
   const [time, setTime] = useState("10:00");
+  const [endTime, setEndTime] = useState("10:00");
+  const [endTimeEdited, setEndTimeEdited] = useState(false);
   const [comment, setComment] = useState("");
   const [status, setStatus] = useState<AppointmentStatus>("planned");
 
@@ -72,18 +75,24 @@ export function AppointmentDialog({
     if (!open) return;
     if (appointment) {
       const start = new Date(appointment.starts_at);
+      const finish = new Date(appointment.ends_at);
       setClientId(appointment.client_id);
       setSelected(appointment.services.map((s) => s.service_id ?? "").filter(Boolean));
       setDay(toDayKey(start));
       setTime(minutesToTime(start.getHours() * 60 + start.getMinutes()));
+      setEndTime(minutesToTime(finish.getHours() * 60 + finish.getMinutes()));
+      setEndTimeEdited(true);
       setComment(appointment.comment ?? "");
       setStatus(normalizeAppointmentStatus(appointment.status));
     } else {
       const start = defaultStart ?? new Date();
+      const startText = minutesToTime(start.getHours() * 60 + start.getMinutes());
       setClientId(defaultClientId ?? "");
       setSelected([]);
       setDay(toDayKey(start));
-      setTime(minutesToTime(start.getHours() * 60 + start.getMinutes()));
+      setTime(startText);
+      setEndTime(startText);
+      setEndTimeEdited(false);
       setComment("");
       setStatus("planned");
     }
@@ -93,6 +102,10 @@ export function AppointmentDialog({
     () => services.filter((s) => !s.is_archived && s.is_active),
     [services],
   );
+  const serviceGroups = useMemo(
+    () => groupServicesByCategory(activeServices, categories),
+    [activeServices, categories],
+  );
   const chosen = useMemo(
     () => activeServices.filter((s) => selected.includes(s.id)),
     [activeServices, selected],
@@ -101,13 +114,29 @@ export function AppointmentDialog({
   const totalPrice = chosen.reduce((sum, s) => sum + Number(s.price), 0);
 
   const start = useMemo(() => new Date(`${day}T${time}:00`), [day, time]);
-  const end = useMemo(
-    () => new Date(start.getTime() + totalDuration * 60000),
-    [start, totalDuration],
-  );
+
+  useEffect(() => {
+    if (!open || endTimeEdited || Number.isNaN(start.getTime())) return;
+    const autoEnd = new Date(start.getTime() + totalDuration * 60000);
+    setEndTime(minutesToTime(autoEnd.getHours() * 60 + autoEnd.getMinutes()));
+  }, [open, endTimeEdited, start, totalDuration]);
+
+  const end = useMemo(() => new Date(`${day}T${endTime}:00`), [day, endTime]);
+  const displayDuration =
+    !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end.getTime() > start.getTime()
+      ? Math.round((end.getTime() - start.getTime()) / 60000)
+      : totalDuration;
 
   const conflict = useMemo(() => {
-    if (!isCalendarAppointment(status) || !chosen.length || Number.isNaN(start.getTime())) return null;
+    if (
+      !isCalendarAppointment(status) ||
+      !chosen.length ||
+      Number.isNaN(start.getTime()) ||
+      Number.isNaN(end.getTime()) ||
+      end.getTime() <= start.getTime()
+    ) {
+      return null;
+    }
     return findConflict({
       start,
       end,
@@ -130,6 +159,10 @@ export function AppointmentDialog({
     }
     if (Number.isNaN(start.getTime())) {
       toast.error("Укажите корректные дату и время");
+      return;
+    }
+    if (Number.isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
+      toast.error("Время окончания должно быть позже времени начала");
       return;
     }
     if (conflict) {
@@ -170,9 +203,6 @@ export function AppointmentDialog({
       <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto p-0 sm:max-w-2xl">
         <DialogHeader className="border-b border-border px-6 py-5">
           <DialogTitle>{appointment ? "Редактирование записи" : "Новая запись"}</DialogTitle>
-          <DialogDescription>
-            Выберите клиента и услуги — время окончания и стоимость рассчитаются автоматически.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 px-6 py-5">
@@ -199,43 +229,52 @@ export function AppointmentDialog({
 
           <div className="space-y-2">
             <Label>Услуги</Label>
-            <ScrollArea className="max-h-56 rounded-lg border border-border">
-              <div className="divide-y divide-border">
-                {activeServices.length === 0 && (
-                  <p className="px-3 py-4 text-sm text-muted-foreground">
-                    Нет активных услуг. Добавьте их в разделе «Услуги».
-                  </p>
-                )}
-                {activeServices.map((s) => (
-                  <label
-                    key={s.id}
-                    className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/60"
-                  >
-                    <Checkbox
-                      checked={selected.includes(s.id)}
-                      onCheckedChange={(v) =>
-                        setSelected((prev) =>
-                          v ? [...prev, s.id] : prev.filter((id) => id !== s.id),
-                        )
-                      }
-                    />
-                    <span
-                      className="size-2.5 rounded-full"
-                      style={{ backgroundColor: s.color }}
-                      aria-hidden
-                    />
-                    <span className="flex-1 text-sm">{s.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDuration(s.duration_min)} ·{" "}
-                      {formatMoney(Number(s.price), profile?.currency)}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </ScrollArea>
+            <div className="max-h-64 overflow-y-auto rounded-lg border border-border scroll-slim">
+              {activeServices.length === 0 ? (
+                <p className="px-3 py-4 text-sm text-muted-foreground">
+                  Нет активных услуг. Добавьте их в разделе «Услуги».
+                </p>
+              ) : (
+                serviceGroups.map((group) => (
+                  <div key={group.id ?? "none"}>
+                    <div className="sticky top-0 z-10 border-b border-border bg-muted/85 px-3 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur-sm">
+                      {group.name}
+                    </div>
+                    <div className="divide-y divide-border">
+                      {group.items.map((s) => (
+                        <label
+                          key={s.id}
+                          className="flex cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/60"
+                        >
+                          <Checkbox
+                            checked={selected.includes(s.id)}
+                            onCheckedChange={(v) => {
+                              setEndTimeEdited(false);
+                              setSelected((prev) =>
+                                v ? [...prev, s.id] : prev.filter((id) => id !== s.id),
+                              );
+                            }}
+                          />
+                          <span
+                            className="size-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: s.color }}
+                            aria-hidden
+                          />
+                          <span className="min-w-0 flex-1 text-sm">{s.name}</span>
+                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                            {formatDuration(s.duration_min)} ·{" "}
+                            {formatMoney(Number(s.price), profile?.currency)}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label>Дата</Label>
               <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
@@ -243,6 +282,17 @@ export function AppointmentDialog({
             <div className="space-y-2">
               <Label>Время начала</Label>
               <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Время окончания</Label>
+              <Input
+                type="time"
+                value={endTime}
+                onChange={(e) => {
+                  setEndTimeEdited(true);
+                  setEndTime(e.target.value);
+                }}
+              />
             </div>
           </div>
 
@@ -280,15 +330,7 @@ export function AppointmentDialog({
           <div className="rounded-xl border border-border bg-muted/50 p-4 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Длительность</span>
-              <span className="font-medium">{formatDuration(totalDuration)}</span>
-            </div>
-            <div className="mt-2 flex justify-between">
-              <span className="text-muted-foreground">Окончание</span>
-              <span className="font-medium">
-                {totalDuration
-                  ? end.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
-                  : "—"}
-              </span>
+              <span className="font-medium">{formatDuration(displayDuration)}</span>
             </div>
             <div className="mt-2 flex justify-between">
               <span className="text-muted-foreground">Стоимость</span>
@@ -303,12 +345,16 @@ export function AppointmentDialog({
           )}
         </div>
 
-        <DialogFooter className="border-t border-border px-6 py-4">
-          {appointment && appointment.status !== "rescheduled" && <Button variant="outline" onClick={() => setRescheduleOpen(true)}>Перенести</Button>}
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="grid grid-cols-2 gap-3 border-t border-border px-6 py-4 sm:space-x-0">
+          {appointment && appointment.status !== "rescheduled" && (
+            <Button variant="outline" className="col-span-2 w-full" onClick={() => setRescheduleOpen(true)}>
+              Перенести
+            </Button>
+          )}
+          <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)}>
             Отмена
           </Button>
-          <Button onClick={submit} disabled={save.isPending || !!conflict || appointment?.status === "rescheduled"}>
+          <Button className="w-full" onClick={submit} disabled={save.isPending || !!conflict || appointment?.status === "rescheduled"}>
             {save.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
             {appointment ? "Сохранить" : "Создать запись"}
           </Button>

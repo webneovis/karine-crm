@@ -29,10 +29,10 @@ export const STATUS_LABELS: Record<AppointmentStatus, string> = {
 };
 
 export const STATUS_TONE: Record<AppointmentStatus, string> = {
-  planned: "bg-secondary text-secondary-foreground",
+  planned: "bg-yellow-500/15 text-yellow-500 dark:text-yellow-400",
   completed: "bg-success/15 text-success",
   cancelled_by_master: "bg-destructive/12 text-destructive",
-  cancelled_by_client: "bg-warning/20 text-warning-foreground",
+  cancelled_by_client: "bg-orange-500/15 text-orange-500 dark:text-orange-400",
   rescheduled: "bg-warning/20 text-warning-foreground",
 };
 

@@ -38,8 +38,8 @@ export function ServiceDialog({
 
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState<string>("none");
-  const [duration, setDuration] = useState(120);
-  const [price, setPrice] = useState(0);
+  const [duration, setDuration] = useState("");
+  const [price, setPrice] = useState("");
   const { data: services = [] } = useServices();
   const [nameError, setNameError] = useState<string | null>(null);
   const [description, setDescription] = useState("");
@@ -49,8 +49,8 @@ export function ServiceDialog({
     if (!open) return;
     setName(service?.name ?? "");
     setCategoryId(service?.category_id ?? "none");
-    setDuration(service?.duration_min ?? 120);
-    setPrice(Number(service?.price ?? 0));
+    setDuration(service ? String(service.duration_min) : "");
+    setPrice(service ? String(Number(service.price)) : "");
     setNameError(null);
     setDescription(service?.description ?? "");
     setIsActive(service?.is_active ?? true);
@@ -65,8 +65,14 @@ export function ServiceDialog({
       setNameError("Услуга с таким названием уже есть");
       return;
     }
-    if (duration <= 0) {
-      toast.error("Длительность должна быть больше нуля");
+    const parsedDuration = Number(duration);
+    if (!duration.trim() || Number.isNaN(parsedDuration) || parsedDuration <= 0) {
+      toast.error("Укажите длительность больше нуля");
+      return;
+    }
+    const parsedPrice = Number(price);
+    if (!price.trim() || Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      toast.error("Укажите корректную стоимость");
       return;
     }
     try {
@@ -74,8 +80,8 @@ export function ServiceDialog({
         ...(service?.id ? { id: service.id } : {}),
         name: name.trim(),
         category_id: categoryId === "none" ? null : categoryId,
-        duration_min: duration,
-        price,
+        duration_min: parsedDuration,
+        price: parsedPrice,
         description: description.trim() || null,
         is_active: isActive,
       });
@@ -126,7 +132,7 @@ export function ServiceDialog({
                 min={5}
                 step={5}
                 value={duration}
-                onChange={(e) => setDuration(Number(e.target.value))}
+                onChange={(e) => setDuration(e.target.value)}
               />
             </div>
             <div className="space-y-2">
@@ -136,7 +142,7 @@ export function ServiceDialog({
                 min={0}
                 step={50}
                 value={price}
-                onChange={(e) => setPrice(Number(e.target.value))}
+                onChange={(e) => setPrice(e.target.value)}
               />
             </div>
           </div>
@@ -161,11 +167,11 @@ export function ServiceDialog({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="grid grid-cols-2 gap-3 sm:space-x-0">
+          <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)}>
             Отмена
           </Button>
-          <Button onClick={submit} disabled={save.isPending}>
+          <Button className="w-full" onClick={submit} disabled={save.isPending}>
             {save.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
             Сохранить
           </Button>
