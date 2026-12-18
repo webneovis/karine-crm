@@ -4,7 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PageHeader } from "@/components/PageHeader";
-import { DayStatusIndicator } from "@/components/DayStatusIndicator";
+import { DayStatusIndicator, dayStatusCellClasses, todayStatusMarkerClasses } from "@/components/DayStatusIndicator";
 import { AppointmentDialog } from "@/components/dialogs/AppointmentDialog";
 import { AppointmentCard, DayFeed, Timeline, ViewModeMenu, WeekFeed, WeekTimeline, dayBreaks } from "@/components/DayTimeline";
 import { useAppointments, useProfile, useTimeBlocks, useWorkDays } from "@/lib/api";
@@ -246,14 +246,11 @@ function CalendarPage() {
                 onClick={() => setSelected(d)}
                 className={cn(
                   "flex min-h-16 min-w-0 flex-col items-start gap-1 rounded-lg border p-1.5 text-left transition-colors sm:min-h-20 sm:p-2",
-                  kind === "working" && "border-success/30 bg-success/10 hover:bg-success/20",
-                  kind === "off" && "border-destructive/30 bg-destructive/10 hover:bg-destructive/20",
-                  kind === "unscheduled" && "border-border bg-background hover:bg-muted/40",
+                  dayStatusCellClasses(kind, selected !== null && k === toDayKey(selected)),
                   !inMonth && "opacity-45",
-                  selected && k === toDayKey(selected) && "ring-2 ring-inset ring-primary",
                 )}
               >
-                <span className={cn("inline-flex size-6 shrink-0 self-center items-center justify-center rounded-full text-xs font-semibold md:self-auto", k === todayKey && "bg-primary text-primary-foreground")}>{d.getDate()}</span>
+                <span className={cn("inline-flex size-6 shrink-0 self-center items-center justify-center rounded-full text-xs font-semibold md:self-auto", k === todayKey && todayStatusMarkerClasses(kind))}>{d.getDate()}</span>
                 {!appointmentsLoading && list.length > 0 && <span className="inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-primary"><CalendarDays className="size-3" />{list.length}</span>}
               </button>
             );

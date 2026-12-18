@@ -4,10 +4,11 @@ import { Clock, Plus, Sofa } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppointmentDialog } from "@/components/dialogs/AppointmentDialog";
 import { DayFeed, Timeline, ViewModeMenu, dayBreaks } from "@/components/DayTimeline";
+import { dayStatusCellClasses, todayStatusMarkerClasses } from "@/components/DayStatusIndicator";
 import { useAppointments, useProfile, useTimeBlocks, useWorkDays } from "@/lib/api";
 import { useScheduleView } from "@/hooks/useScheduleView";
 import { WEEKDAYS_SHORT, formatDayTitle, formatTime, timeToMinutes, toDayKey } from "@/lib/format";
-import { calendarDayKind, centeredWeekDays, formatCountdown, nextUpcomingAppointment, timelineAppointments } from "@/lib/calendar";
+import { calendarDayKind, canAddCalendarAppointment, centeredWeekDays, formatCountdown, nextUpcomingAppointment, timelineAppointments } from "@/lib/calendar";
 import { type AppointmentFull } from "@/lib/types";
 import { isCancellation } from "@/lib/appointment-status";
 import { cn } from "@/lib/utils";
@@ -71,6 +72,7 @@ function Dashboard() {
             const key = toDayKey(day);
             const selected = key === selectedDay;
             const isToday = key === today;
+            const dayKind = calendarDayKind(key, workDays);
             const label = formatDayTitle(day);
             return (
               <button
@@ -80,29 +82,29 @@ function Dashboard() {
                 aria-pressed={selected}
                 aria-current={isToday ? "date" : undefined}
                 title={label}
+                data-day={key}
+                data-day-kind={dayKind}
                 onClick={() => setSelectedDay(key)}
                 className={cn(
-                  "flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2.5 transition-colors duration-200 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:py-3",
-                  selected
-                    ? "bg-primary text-primary-foreground shadow-soft hover:bg-primary/90 hover:text-primary-foreground"
-                    : isToday
-                      ? "bg-accent/60 text-accent-foreground ring-1 ring-inset ring-primary/30"
-                      : "text-foreground",
+                  "flex min-h-16 min-w-0 flex-col items-center gap-1 rounded-lg border p-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-20 sm:p-2",
+                  dayStatusCellClasses(dayKind, selected),
                 )}
               >
-                <span className={cn("text-[11px] font-medium uppercase sm:text-xs", selected ? "text-primary-foreground/75" : "text-muted-foreground")}>
+                <span className="text-[11px] font-medium uppercase text-muted-foreground sm:text-xs">
                   {WEEKDAYS_SHORT[(day.getDay() + 6) % 7] ?? ""}
                 </span>
-                <span className="text-sm font-semibold tabular-nums sm:text-base">
+                <span className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums", isToday && todayStatusMarkerClasses(dayKind))}>
                   {String(day.getDate()).padStart(2, "0")}
                 </span>
               </button>
             );
           })}
         </div>
-        <Button onClick={openNewAppt} className="mt-3 h-11 w-full rounded-xl px-6 text-base sm:w-auto">
-          <Plus /> Запись
-        </Button>
+        {canAddCalendarAppointment(selectedDay, workDays, today) && (
+          <Button onClick={openNewAppt} className="mt-3 h-11 w-full rounded-xl px-6 text-base sm:w-auto">
+            <Plus /> Запись
+          </Button>
+        )}
       </section>
       {next && (
         <div className="surface mb-3 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm">

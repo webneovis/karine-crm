@@ -7,6 +7,9 @@
 - [x] Replace the dashboard heading with a seven-day picker centered on today.
 - [x] Open new appointments for the selected day with a full-width phone button.
 - [x] Test the rolling date range and verify phone/desktop behavior without changing the daily schedule below.
+- [x] Match day status colors and today's outline with the month Calendar.
+- [x] Show the add action only for today or future working days using the shared calendar rule.
+- [x] Verify all status variants and the conditional add action in the signed-in browser.
 
 # Schedule day settings refinement
 - [x] Polish work hours and compact chronological break list with add/edit dialogs and deletion.
