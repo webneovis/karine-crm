@@ -93,7 +93,7 @@ function Dashboard() {
                 <span className="text-[11px] font-medium uppercase text-muted-foreground sm:text-xs">
                   {WEEKDAYS_SHORT[(day.getDay() + 6) % 7] ?? ""}
                 </span>
-                <span className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums", isToday && todayStatusMarkerClasses(dayKind))}>
+                <span className={cn("inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums sm:size-8 sm:text-sm", isToday && todayStatusMarkerClasses())}>
                   {String(day.getDate()).padStart(2, "0")}
                 </span>
               </button>

@@ -11,11 +11,8 @@ export function dayStatusCellClasses(kind: DayStatusKind, selected: boolean) {
   );
 }
 
-export function todayStatusMarkerClasses(kind: DayStatusKind) {
-  return cn(
-    "ring-2 ring-inset",
-    kind === "working" ? "ring-success" : kind === "off" ? "ring-destructive" : "ring-muted-foreground/50",
-  );
+export function todayStatusMarkerClasses() {
+  return "bg-primary text-primary-foreground";
 }
 
 export function DayStatusIndicator({ kind }: { kind: DayStatusKind }) {
