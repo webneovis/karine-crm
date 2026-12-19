@@ -1,12 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { filterCancellations, isCalendarAppointment, normalizeAppointmentStatus } from "./appointment-status";
+import { countAppointmentStatuses, filterCancellations, isCalendarAppointment, normalizeAppointmentStatus } from "./appointment-status";
 import { groupCalendarAppointments, nextUpcomingAppointment } from "./calendar";
 import { findConflict } from "./scheduling";
 import type { AppointmentFull } from "./types";
 
 const statuses = ["planned", "completed", "cancelled_by_master", "cancelled_by_client", "rescheduled"] as const;
 const appointments = statuses.map((status, i) => ({ id: String(i), status, starts_at: new Date(2026, 9, 21, 10 + i).toISOString(), ends_at: new Date(2026, 9, 21, 11 + i).toISOString() })) as AppointmentFull[];
+test("summary counts planned and completed separately, excluding cancellations and reschedules", () => {
+  assert.deepEqual(countAppointmentStatuses([...appointments, appointments[0]!]), { planned: 2, completed: 1 });
+  assert.deepEqual(countAppointmentStatuses([]), { planned: 0, completed: 0 });
+});
 test("journal includes only the two cancellation reasons", () => {
   assert.deepEqual(filterCancellations(appointments, "all").map((a) => a.status), ["cancelled_by_master", "cancelled_by_client"]);
 });

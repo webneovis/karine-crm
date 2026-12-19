@@ -2,6 +2,12 @@ import type { AppointmentStatus } from "./types";
 
 export const isCancellation = (status: string) => status === "cancelled_by_master" || status === "cancelled_by_client";
 export const isCalendarAppointment = (status: string) => status === "planned" || status === "completed";
+export function countAppointmentStatuses(appointments: readonly { status: string }[]) {
+  return {
+    planned: appointments.filter((a) => a.status === "planned").length,
+    completed: appointments.filter((a) => a.status === "completed").length,
+  };
+}
 export type CancellationFilter = "all" | "cancelled_by_master" | "cancelled_by_client";
 export function filterCancellations<T extends { status: string }>(appointments: T[], filter: CancellationFilter): T[] {
   return appointments.filter((a) => isCancellation(a.status) && (filter === "all" || a.status === filter));

@@ -10,7 +10,7 @@ import { useScheduleView } from "@/hooks/useScheduleView";
 import { WEEKDAYS_SHORT, formatDayTitle, formatTime, timeToMinutes, toDayKey } from "@/lib/format";
 import { calendarDayKind, canAddCalendarAppointment, centeredWeekDays, formatCountdown, nextUpcomingAppointment, timelineAppointments } from "@/lib/calendar";
 import { type AppointmentFull } from "@/lib/types";
-import { isCancellation } from "@/lib/appointment-status";
+import { countAppointmentStatuses, isCancellation } from "@/lib/appointment-status";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -37,7 +37,7 @@ function useNow() {
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
 function Dashboard() {
-  const { data: appts = [] } = useAppointments();
+  const { data: appts = [], isLoading: appointmentsLoading } = useAppointments();
   const { data: workDays = [], isLoading } = useWorkDays();
   const { data: blocks = [] } = useTimeBlocks();
   const { data: profile } = useProfile();
@@ -54,6 +54,8 @@ function Dashboard() {
   const kind = calendarDayKind(selectedDay, workDays);
   const schedule = workDays.find((w) => w.day === selectedDay);
   const items = useMemo(() => timelineAppointments(appts, selectedDay), [appts, selectedDay]);
+  const counts = countAppointmentStatuses(items);
+  const isUpcomingWorkDay = canAddCalendarAppointment(selectedDay, workDays, today);
   const cancelled = appts.filter((a) => isCancellation(a.status) && toDayKey(new Date(a.starts_at)) === selectedDay);
 
   const next = isSelectedToday && kind === "working" ? nextUpcomingAppointment(appts, now) : null;
@@ -67,7 +69,8 @@ function Dashboard() {
   return (
     <div className="animate-rise">
       <section aria-label="Выбор дня" className="mb-4">
-        <div className="surface grid grid-cols-7 gap-1 p-2 sm:gap-2 sm:p-3">
+        <div className="surface p-2 sm:p-3">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
           {weekDays.map((day) => {
             const key = toDayKey(day);
             const selected = key === selectedDay;
@@ -99,8 +102,21 @@ function Dashboard() {
               </button>
             );
           })}
+          </div>
+          {isUpcomingWorkDay && !appointmentsLoading && (
+            <dl aria-label="Записи выбранного дня" className="mt-3 grid grid-cols-2 border-t border-border pt-3 pb-1 sm:mt-4 sm:pt-4 sm:pb-2">
+              <div className="flex min-w-0 flex-col items-center gap-1 border-r border-border px-2">
+                <dt className="text-xs text-muted-foreground sm:text-sm">Запланированы</dt>
+                <dd className="order-first text-2xl font-semibold leading-none text-primary tabular-nums sm:text-3xl">{counts.planned}</dd>
+              </div>
+              <div className="flex min-w-0 flex-col items-center gap-1 px-2">
+                <dt className="text-xs text-muted-foreground sm:text-sm">Завершены</dt>
+                <dd className="order-first text-2xl font-semibold leading-none text-primary tabular-nums sm:text-3xl">{counts.completed}</dd>
+              </div>
+            </dl>
+          )}
         </div>
-        {canAddCalendarAppointment(selectedDay, workDays, today) && (
+        {isUpcomingWorkDay && (
           <Button onClick={openNewAppt} className="mt-3 h-11 w-full rounded-xl px-6 text-base sm:w-auto">
             <Plus /> Запись
           </Button>
