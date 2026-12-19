@@ -115,12 +115,12 @@ function Dashboard() {
               </div>
             </dl>
           )}
+          {isUpcomingWorkDay && (
+            <Button onClick={openNewAppt} className="mt-3 h-11 w-full rounded-xl px-6 text-base sm:w-auto">
+              <Plus /> Запись
+            </Button>
+          )}
         </div>
-        {isUpcomingWorkDay && (
-          <Button onClick={openNewAppt} className="mt-3 h-11 w-full rounded-xl px-6 text-base sm:w-auto">
-            <Plus /> Запись
-          </Button>
-        )}
       </section>
       {next && (
         <div className="surface mb-3 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm">
