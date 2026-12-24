@@ -62,12 +62,19 @@ function BottomNav({ onMore }: { onMore: () => void }) {
                 to={item.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                  "flex h-14 flex-col items-center justify-center text-[11px] font-medium transition-colors",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
-                <item.icon className="size-5" />
-                <span className="leading-none">{item.label}</span>
+                <span
+                  className={cn(
+                    "flex flex-col items-center gap-1 rounded-full px-3 py-1.5 transition-colors duration-200",
+                    active ? "bg-primary/10" : "bg-transparent",
+                  )}
+                >
+                  <item.icon className="size-5" />
+                  <span className="leading-none">{item.label}</span>
+                </span>
               </Link>
             </li>
           );
@@ -78,12 +85,19 @@ function BottomNav({ onMore }: { onMore: () => void }) {
             onClick={onMore}
             aria-current={moreActive ? "page" : undefined}
             className={cn(
-              "flex h-14 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+              "flex h-14 w-full flex-col items-center justify-center text-[11px] font-medium transition-colors",
               moreActive ? "text-primary" : "text-muted-foreground",
             )}
           >
-            <Ellipsis className="size-5" />
-            <span className="leading-none">Ещё</span>
+            <span
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-full px-3 py-1.5 transition-colors duration-200",
+                moreActive ? "bg-primary/10" : "bg-transparent",
+              )}
+            >
+              <Ellipsis className="size-5" />
+              <span className="leading-none">Ещё</span>
+            </span>
           </button>
         </li>
       </ul>

@@ -2,22 +2,23 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, Plus, Sofa } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/PageHeader";
 import { AppointmentDialog } from "@/components/dialogs/AppointmentDialog";
 import { DayFeed, Timeline, ViewModeMenu, dayBreaks } from "@/components/DayTimeline";
+import { dayStatusCellClasses, todayStatusMarkerClasses } from "@/components/DayStatusIndicator";
 import { useAppointments, useProfile, useTimeBlocks, useWorkDays } from "@/lib/api";
 import { useScheduleView } from "@/hooks/useScheduleView";
-import { formatDayTitle, formatTime, timeToMinutes, toDayKey } from "@/lib/format";
-import { calendarDayKind, formatCountdown, nextUpcomingAppointment, timelineAppointments } from "@/lib/calendar";
+import { WEEKDAYS_SHORT, formatDayTitle, formatTime, timeToMinutes, toDayKey } from "@/lib/format";
+import { calendarDayKind, canAddCalendarAppointment, centeredWeekDays, formatCountdown, nextUpcomingAppointment, timelineAppointments } from "@/lib/calendar";
 import { type AppointmentFull } from "@/lib/types";
-import { isCancellation } from "@/lib/appointment-status";
+import { countAppointmentStatuses, isCancellation } from "@/lib/appointment-status";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [
-    { title: "Расписание на сегодня — Karine CRM" },
-    { name: "description", content: "Временная шкала записей мастера на текущий день." },
-    { property: "og:title", content: "Расписание на сегодня — Karine CRM" },
-    { property: "og:description", content: "Временная шкала записей мастера на текущий день." },
+    { title: "Обзор записей — Karine CRM" },
+    { name: "description", content: "Записи, рабочие часы и перерывы мастера на выбранный день." },
+    { property: "og:title", content: "Обзор записей — Karine CRM" },
+    { property: "og:description", content: "Записи, рабочие часы и перерывы мастера на выбранный день." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -36,31 +37,91 @@ function useNow() {
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
 function Dashboard() {
-  const { data: appts = [] } = useAppointments();
+  const { data: appts = [], isLoading: appointmentsLoading } = useAppointments();
   const { data: workDays = [], isLoading } = useWorkDays();
   const { data: blocks = [] } = useTimeBlocks();
   const { data: profile } = useProfile();
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<AppointmentFull | null>(null);
-  const [viewMode, setViewMode] = useScheduleView();
-  const cur = profile?.currency ?? "UAH";
   const now = useNow();
   const today = toDayKey(now);
-  const kind = calendarDayKind(today, workDays);
-  const schedule = workDays.find((w) => w.day === today);
-  const items = useMemo(() => timelineAppointments(appts, today), [appts, today]);
-  const cancelled = appts.filter((a) => isCancellation(a.status) && toDayKey(new Date(a.starts_at)) === today);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<AppointmentFull | null>(null);
+  const [selectedDay, setSelectedDay] = useState(today);
+  const [newStart, setNewStart] = useState(() => new Date());
+  const [viewMode, setViewMode] = useScheduleView();
+  const cur = profile?.currency ?? "UAH";
+  const weekDays = centeredWeekDays(now);
+  const isSelectedToday = selectedDay === today;
+  const kind = calendarDayKind(selectedDay, workDays);
+  const schedule = workDays.find((w) => w.day === selectedDay);
+  const items = useMemo(() => timelineAppointments(appts, selectedDay), [appts, selectedDay]);
+  const counts = countAppointmentStatuses(items);
+  const isUpcomingWorkDay = canAddCalendarAppointment(selectedDay, workDays, today);
+  const cancelled = appts.filter((a) => isCancellation(a.status) && toDayKey(new Date(a.starts_at)) === selectedDay);
 
-  const next = nextUpcomingAppointment(appts, now);
-  const openAppt = (a: AppointmentFull | null) => { setEditing(a); setOpen(true); };
+  const next = isSelectedToday && kind === "working" ? nextUpcomingAppointment(appts, now) : null;
+  const openAppt = (a: AppointmentFull) => { setEditing(a); setOpen(true); };
+  const openNewAppt = () => {
+    setEditing(null);
+    setNewStart(selectedDay === today ? new Date() : new Date(`${selectedDay}T10:00:00`));
+    setOpen(true);
+  };
 
   return (
     <div className="animate-rise">
-      <PageHeader
-        title="Расписание на сегодня"
-        description={formatDayTitle(now)}
-        actions={<Button onClick={() => openAppt(null)}><Plus className="mr-1 size-4" /> Запись</Button>}
-      />
+      <section aria-label="Выбор дня" className="mb-4">
+        <div className="surface p-2 sm:p-3">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
+          {weekDays.map((day) => {
+            const key = toDayKey(day);
+            const selected = key === selectedDay;
+            const isToday = key === today;
+            const dayKind = calendarDayKind(key, workDays);
+            const label = formatDayTitle(day);
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-label={label}
+                aria-pressed={selected}
+                aria-current={isToday ? "date" : undefined}
+                title={label}
+                data-day={key}
+                data-day-kind={dayKind}
+                onClick={() => setSelectedDay(key)}
+                className={cn(
+                  "flex min-h-16 min-w-0 flex-col items-center gap-1 rounded-lg border p-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-20 sm:p-2",
+                  dayStatusCellClasses(dayKind, selected),
+                )}
+              >
+                <span className="text-[11px] font-medium uppercase text-muted-foreground sm:text-xs">
+                  {WEEKDAYS_SHORT[(day.getDay() + 6) % 7] ?? ""}
+                </span>
+                <span className={cn("inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums sm:size-8 sm:text-sm", isToday && todayStatusMarkerClasses())}>
+                  {String(day.getDate()).padStart(2, "0")}
+                </span>
+              </button>
+            );
+          })}
+          </div>
+          {isUpcomingWorkDay && !appointmentsLoading && (
+            <dl aria-label="Записи выбранного дня" className="mt-3 grid grid-cols-2 border-t border-border pt-3 pb-1 sm:mt-4 sm:pt-4 sm:pb-2">
+              <div className="flex min-w-0 flex-col items-center gap-1 border-r border-border px-2">
+                <dt className="text-xs text-muted-foreground sm:text-sm">Запланированы</dt>
+                <dd className="order-first text-2xl font-semibold leading-none text-primary tabular-nums sm:text-3xl">{counts.planned}</dd>
+              </div>
+              <div className="flex min-w-0 flex-col items-center gap-1 px-2">
+                <dt className="text-xs text-muted-foreground sm:text-sm">Завершены</dt>
+                <dd className="order-first text-2xl font-semibold leading-none text-primary tabular-nums sm:text-3xl">{counts.completed}</dd>
+              </div>
+            </dl>
+          )}
+          {isUpcomingWorkDay && (
+            <Button onClick={openNewAppt} className="mt-3 h-11 w-full rounded-xl px-6 text-base sm:w-auto">
+              <Plus /> Запись
+            </Button>
+          )}
+        </div>
+      </section>
       {next && (
         <div className="surface mb-3 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm">
           <Clock className="size-4 shrink-0 text-primary" />
@@ -77,12 +138,12 @@ function Dashboard() {
           <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Sofa className="size-9" />
           </div>
-          <p className="text-2xl font-semibold tracking-tight">Сегодня ты отдыхаешь</p>
+          <p className="text-2xl font-semibold tracking-tight">{isSelectedToday ? "Сегодня ты отдыхаешь" : "В этот день ты отдыхаешь"}</p>
           <p className="text-sm text-muted-foreground">Наберись сил — впереди новые клиенты</p>
         </div>
       ) : kind === "unscheduled" || !schedule ? (
         <div className="surface rounded-xl px-6 py-16 text-center text-sm text-muted-foreground">
-          График на сегодня не задан. Укажите рабочие часы в разделе «График».
+          {isSelectedToday ? "График на сегодня не задан." : "График на этот день не задан."} Укажите рабочие часы в разделе «График».
         </div>
       ) : (
         <>
@@ -91,9 +152,9 @@ function Dashboard() {
             <Timeline
               start={timeToMinutes(schedule.start_time)}
               end={timeToMinutes(schedule.end_time)}
-              breaks={dayBreaks(schedule, blocks, today)}
+              breaks={dayBreaks(schedule, blocks, selectedDay)}
               items={items}
-              nowMin={minutesOf(now)}
+              nowMin={isSelectedToday ? minutesOf(now) : null}
               cur={cur}
               onPick={openAppt}
               {...(items.length ? { countLabel: `Записей: ${items.length}` } : {})}
@@ -101,7 +162,7 @@ function Dashboard() {
           ) : (
             <DayFeed
               items={items}
-              breaks={dayBreaks(schedule, blocks, today)}
+              breaks={dayBreaks(schedule, blocks, selectedDay)}
               cur={cur}
               onPick={openAppt}
               {...(items.length ? { countLabel: `Записей: ${items.length}` } : {})}
@@ -124,7 +185,7 @@ function Dashboard() {
           </ul>
         </section>
       )}
-      <AppointmentDialog open={open} onOpenChange={setOpen} appointment={editing} />
+      <AppointmentDialog open={open} onOpenChange={setOpen} appointment={editing} defaultStart={newStart} />
     </div>
   );
 }

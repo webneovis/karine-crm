@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { breakTimeError, calendarDayKind, calendarDays, calendarMonthSummary, canAddCalendarAppointment, groupCalendarAppointments, moveCalendar, scheduleAppointmentIntervals, toggleWorkDay, workHoursError } from "./calendar";
+import { breakTimeError, calendarDayKind, calendarDays, calendarMonthSummary, canAddCalendarAppointment, centeredWeekDays, groupCalendarAppointments, moveCalendar, scheduleAppointmentIntervals, toggleWorkDay, workHoursError } from "./calendar";
 import { toDayKey } from "./format";
 import type { AppointmentFull, WorkDay } from "./types";
 
@@ -17,6 +17,28 @@ describe("calendar rules", () => {
     assert.equal(year.length, 12);
     assert.equal(toDayKey(year[0] ?? date), "2026-01-01");
     assert.equal(toDayKey(year[11] ?? date), "2026-12-01");
+  });
+
+  test("centers a rolling seven-day range on today across month boundaries", () => {
+    const days = centeredWeekDays(new Date(2026, 11, 17, 16, 13));
+    assert.deepEqual(days.map(toDayKey), [
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-19",
+      "2026-12-20",
+    ]);
+    assert.deepEqual(centeredWeekDays(new Date(2027, 0, 1)).map(toDayKey), [
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03",
+      "2027-01-04",
+    ]);
   });
 
   test("distinguishes saved working and nonworking dates without inventing a schedule", () => {
@@ -119,7 +141,7 @@ describe("calendar rules", () => {
     assert.equal(canAddCalendarAppointment("2026-10-22", schedule, today), true);
   });
 });
-import { timelinePosition } from "./calendar";
+import { timelineAppointments, timelinePosition } from "./calendar";
 
 describe("schedule validators", () => {
   test("break cannot overlap an appointment, but may touch its boundary", () => {
@@ -158,6 +180,19 @@ describe("schedule validators", () => {
 });
 
 describe("daily timeline", () => {
+  test("shows only the selected day's planned and completed appointments in chronological order", () => {
+    const appointments = [
+      { id: "today", starts_at: new Date(2026, 11, 17, 12).toISOString(), status: "planned" },
+      { id: "future-late", starts_at: new Date(2026, 11, 18, 15).toISOString(), status: "completed" },
+      { id: "future-early", starts_at: new Date(2026, 11, 18, 10).toISOString(), status: "planned" },
+      { id: "cancelled", starts_at: new Date(2026, 11, 18, 11).toISOString(), status: "cancelled_by_client" },
+      { id: "past", starts_at: new Date(2026, 11, 16, 9).toISOString(), status: "completed" },
+    ] as AppointmentFull[];
+    assert.deepEqual(timelineAppointments(appointments, "2026-12-17").map(a => a.id), ["today"]);
+    assert.deepEqual(timelineAppointments(appointments, "2026-12-18").map(a => a.id), ["future-early", "future-late"]);
+    assert.deepEqual(timelineAppointments(appointments, "2026-12-16").map(a => a.id), ["past"]);
+    assert.deepEqual(timelineAppointments(appointments, "2026-12-19"), []);
+  });
   test("13:26 sits proportionally between 13:00 and 14:00 and hides outside hours", () => {
     const pos = timelinePosition(13 * 60 + 26, 9 * 60, 18 * 60);
     assert.ok(pos !== null && Math.abs(pos - (266 / 540)) < 1e-9);
