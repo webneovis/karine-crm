@@ -1,5 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { useAppointments, useProfile } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
@@ -21,12 +23,17 @@ function AnalyticsPage() {
   const { data: appts = [] } = useAppointments();
   const { data: profile } = useProfile();
   const cur = profile?.currency ?? "UAH";
+  const [year, setYear] = useState(() => new Date().getFullYear());
 
   const data = useMemo(() => {
-    const now = new Date();
-    const months = Array.from({ length: 6 }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
-      return { key: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString("ru-RU", { month: "short" }), income: 0, count: 0 };
+    const months = Array.from({ length: 12 }, (_, month) => {
+      const d = new Date(year, month, 1);
+      return {
+        key: `${year}-${month}`,
+        label: d.toLocaleDateString("ru-RU", { month: "short" }),
+        income: 0,
+        count: 0,
+      };
     });
     const services = new Map<string, { count: number; income: number }>();
     let cancelled = 0;
@@ -52,7 +59,7 @@ function AnalyticsPage() {
       cancelled,
       completed: completed.length,
     };
-  }, [appts]);
+  }, [appts, year]);
 
   const max = Math.max(1, ...data.months.map((m) => m.income));
 
@@ -66,19 +73,57 @@ function AnalyticsPage() {
         <Card label="Отмены" value={String(data.cancelled)} />
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <section className="surface rounded-xl p-5">
-          <h2 className="mb-4 font-semibold">Доход по месяцам</h2>
-          <div className="flex h-48 items-end gap-3">
-            {data.months.map((m) => (
-              <div key={m.key} className="flex flex-1 flex-col items-center gap-1">
-                <span className="text-[10px] text-muted-foreground">{m.income ? Math.round(m.income) : ""}</span>
-                <div className="w-full rounded-t-md bg-primary" style={{ height: `${(m.income / max) * 100}%`, minHeight: 2 }} />
-                <span className="text-xs capitalize text-muted-foreground">{m.label}</span>
-              </div>
-            ))}
+        <section className="surface min-w-0 rounded-xl p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="font-semibold">Доход по месяцам</h2>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-8"
+                aria-label="Предыдущий год"
+                onClick={() => setYear((y) => y - 1)}
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+              <span className="min-w-12 text-center text-sm font-semibold tabular-nums">{year}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-8"
+                aria-label="Следующий год"
+                onClick={() => setYear((y) => y + 1)}
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          </div>
+          <div className="overflow-x-auto pb-1 scroll-slim">
+            <div className="flex h-52 min-w-[520px] items-end gap-2 sm:min-w-0">
+              {data.months.map((m) => (
+                <div
+                  key={m.key}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                  title={`${m.label} ${year}: ${formatMoney(m.income, cur)}`}
+                >
+                  <span className="text-[10px] tabular-nums text-muted-foreground">
+                    {m.income > 0 ? Math.round(m.income) : ""}
+                  </span>
+                  <div className="flex w-full flex-1 items-end">
+                    <div
+                      className="w-full rounded-t-md bg-primary transition-all"
+                      style={{ height: `${(m.income / max) * 100}%`, minHeight: m.income > 0 ? 4 : 2 }}
+                    />
+                  </div>
+                  <span className="text-[11px] capitalize text-muted-foreground">{m.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
-        <section className="surface rounded-xl p-5">
+        <section className="surface min-w-0 rounded-xl p-5">
           <h2 className="mb-4 font-semibold">Популярные услуги</h2>
           {data.top.length === 0 ? <p className="text-sm text-muted-foreground">Пока нет данных</p> : (
             <ul className="space-y-2 text-sm">
