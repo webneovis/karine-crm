@@ -44,14 +44,12 @@ function BreakBlock({ b, top, height, compact }: { b: TimelineBreak; top: number
 }
 
 function appointmentMeta(a: AppointmentFull, cur: string) {
-  const color = a.services[0]?.color ?? "var(--primary)";
   const clientName = a.client ? `${a.client.first_name} ${a.client.last_name ?? ""}`.trim() : "Клиент удалён";
   const servicesText = a.services.map((s) => s.name).join(", ") || "Без услуг";
   const timeRange = `${formatTime(a.starts_at)}–${formatTime(a.ends_at)}`;
   const durationText = formatDuration(a.total_duration);
   const priceText = formatMoney(Number(a.total_price), cur);
   return {
-    color,
     clientName,
     servicesText,
     timeRange,
@@ -90,7 +88,7 @@ function AppointmentBlock({
 }: {
   a: AppointmentFull; top: number; height: number; cur: string; compact?: boolean; onPick: (a: AppointmentFull) => void;
 }) {
-  const { color, clientName, servicesText, priceText, summary } = appointmentMeta(a, cur);
+  const { clientName, servicesText, priceText, summary } = appointmentMeta(a, cur);
   const blockHeight = Math.max(height - 2, 20);
 
   if (compact) {
@@ -102,7 +100,7 @@ function AppointmentBlock({
         className="group absolute inset-x-1 flex cursor-pointer flex-col justify-between overflow-hidden rounded-lg border border-border bg-card py-1.5 pl-3 pr-2 text-left shadow-sm transition-all hover:border-border/80 hover:bg-accent/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ top: top + 1, height: blockHeight }}
       >
-        <span aria-hidden className="absolute inset-y-1.5 left-1 w-1 rounded-full" style={{ backgroundColor: color }} />
+        <span aria-hidden className="absolute inset-y-1.5 left-1 w-1 rounded-full bg-primary" />
 
         {blockHeight < 42 ? (
           <div className="flex h-full items-center justify-between gap-1.5">
@@ -149,8 +147,7 @@ function AppointmentBlock({
     >
       <span
         aria-hidden
-        className={cn("absolute left-1.5 w-1 rounded-full", blockHeight < 52 ? "inset-y-1.5" : "inset-y-2.5")}
-        style={{ backgroundColor: color }}
+        className={cn("absolute left-1.5 w-1 rounded-full bg-primary", blockHeight < 52 ? "inset-y-1.5" : "inset-y-2.5")}
       />
 
       {blockHeight < 58 ? (
@@ -213,7 +210,7 @@ export function ViewModeMenu({ mode, onChange }: { mode: ScheduleViewMode; onCha
 
 /** Карточка записи в ленте: время, клиент, услуги, длительность, стоимость, статус. */
 export function AppointmentCard({ a, cur, onPick }: { a: AppointmentFull; cur: string; onPick: (a: AppointmentFull) => void }) {
-  const { color, clientName, servicesText, timeRange, durationText, priceText } = appointmentMeta(a, cur);
+  const { clientName, servicesText, timeRange, durationText, priceText } = appointmentMeta(a, cur);
 
   return (
     <button
@@ -223,8 +220,7 @@ export function AppointmentCard({ a, cur, onPick }: { a: AppointmentFull; cur: s
     >
       <span
         aria-hidden
-        className="absolute inset-y-3 left-1.5 w-1 rounded-full"
-        style={{ backgroundColor: color }}
+        className="absolute inset-y-3 left-1.5 w-1 rounded-full bg-primary"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">

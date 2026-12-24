@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, Plus, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +9,6 @@ import { PageHeader } from "@/components/PageHeader";
 import { ServiceDialog } from "@/components/dialogs/ServiceDialog";
 import { useCategories, useProfile, useServiceMutation, useServices } from "@/lib/api";
 import { formatDuration, formatMoney } from "@/lib/format";
-import type { Service } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { resolveCategoryFilter } from "@/lib/service-catalog";
 
@@ -35,7 +34,6 @@ function ServicesPage() {
   const [filter, setFilter] = useState<string>("all");
   const activeFilter = resolveCategoryFilter(categories, filter);
 
-  const catColor = (s: Service) => categories.find((c) => c.id === s.category_id)?.color ?? s.color;
   const active = services.filter((s) => !s.is_archived);
   const groups = [
     ...categories.map((c) => ({ id: c.id, name: c.name })),
@@ -76,8 +74,7 @@ function ServicesPage() {
                       )}
                     >
                       <span
-                        className={cn("size-3 shrink-0 rounded-full", s.is_active ? "catalog-color-fill" : "catalog-color-outline border-2 opacity-60")}
-                        style={{ "--catalog-color": catColor(s) } as CSSProperties}
+                        className={cn("size-3 shrink-0 rounded-full", s.is_active ? "bg-primary" : "border-2 border-primary opacity-60")}
                       />
                       <div className="min-w-0 flex-1">
                         <p className={cn("truncate text-base font-semibold", !s.is_active && "text-muted-foreground")}>{s.name}</p>

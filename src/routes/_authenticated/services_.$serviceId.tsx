@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CalendarX2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -79,7 +79,6 @@ function ServicePage() {
 
   const category = categories.find((c) => c.id === service.category_id);
   const categoryName = category?.name ?? "Без категории";
-  const catColor = category?.color ?? service.color;
   const cur = profile?.currency;
   const statusLabel = service.is_archived ? "В архиве" : service.is_active ? "Активна" : "Неактивна";
 
@@ -92,9 +91,8 @@ function ServicePage() {
             <span
               className={cn(
                 "size-12 shrink-0 rounded-full",
-                service.is_active ? "catalog-color-fill" : "catalog-color-outline border-2 opacity-60",
+                service.is_active ? "bg-primary" : "border-2 border-primary opacity-60",
               )}
-              style={{ "--catalog-color": catColor } as CSSProperties}
             />
             <div className="min-w-0 flex-1">
               <h1
