@@ -31,13 +31,22 @@ function CancellationJournal() {
   const del = useDeleteAppointment();
   const [filter, setFilter] = useState<CancellationFilter>("all");
   const [rescheduling, setRescheduling] = useState<AppointmentFull | null>(null);
+  const allCount = filterCancellations(appointments, "all").length;
+  const masterCount = filterCancellations(appointments, "cancelled_by_master").length;
+  const clientCount = filterCancellations(appointments, "cancelled_by_client").length;
   const items = filterCancellations(appointments, filter).slice().reverse();
   return <div className="animate-rise">
     <PageHeader title="Журнал отмен" />
-    <ToggleGroup type="single" value={filter} onValueChange={(v) => { if (v === "all" || v === "cancelled_by_master" || v === "cancelled_by_client") setFilter(v); }} className="mb-6 flex flex-wrap justify-start gap-2" aria-label="Причина отмены">
-      <ToggleGroupItem value="all">Все отменённые</ToggleGroupItem>
-      <ToggleGroupItem value="cancelled_by_master">Отменено мною</ToggleGroupItem>
-      <ToggleGroupItem value="cancelled_by_client">Отменено клиентом</ToggleGroupItem>
+    <ToggleGroup
+      type="single"
+      value={filter}
+      onValueChange={(v) => { if (v === "all" || v === "cancelled_by_master" || v === "cancelled_by_client") setFilter(v); }}
+      className="mb-6 flex w-full flex-nowrap justify-start gap-2 overflow-x-auto pb-1 scroll-slim"
+      aria-label="Причина отмены"
+    >
+      <ToggleGroupItem value="all" className="shrink-0 whitespace-nowrap">Все отменённые ({allCount})</ToggleGroupItem>
+      <ToggleGroupItem value="cancelled_by_master" className="shrink-0 whitespace-nowrap">Отменено мною ({masterCount})</ToggleGroupItem>
+      <ToggleGroupItem value="cancelled_by_client" className="shrink-0 whitespace-nowrap">Отменено клиентом ({clientCount})</ToggleGroupItem>
     </ToggleGroup>
     {isPending ? <p className="text-sm text-muted-foreground">Загрузка…</p> : error ? <p role="alert" className="text-sm text-destructive">Не удалось загрузить записи: {error.message}</p> : items.length === 0 ? <p className="py-12 text-center text-muted-foreground">Отменённых записей пока нет</p> :
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

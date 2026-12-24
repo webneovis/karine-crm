@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Clock, Plus, RotateCcw, Wallet } from "lucide-react";
+import { Clock, Plus, RotateCcw, Tags, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -44,8 +44,22 @@ function ServicesPage() {
     <div className="animate-rise">
       <PageHeader
         title="Услуги"
-        description="Каталог услуг, цены и длительность"
-        actions={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setCatOpen(true)}><Plus className="mr-1 size-4" />Категория</Button><Button onClick={() => setOpen(true)}><Plus className="mr-1 size-4" />Услуга</Button></div>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Категории услуг"
+              title="Категории услуг"
+              onClick={() => setCatOpen(true)}
+            >
+              <Tags className="size-4" />
+            </Button>
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="mr-1 size-4" />Услуга
+            </Button>
+          </div>
+        }
       />
       <ToggleGroup type="single" value={activeFilter} onValueChange={(v) => { if (v) setFilter(v); }} className="mb-6 flex flex-wrap justify-start gap-2" aria-label="Категория">
         <ToggleGroupItem value="all">Все категории</ToggleGroupItem>
