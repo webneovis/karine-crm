@@ -115,11 +115,11 @@ export function AppointmentDialog({
 
   const start = useMemo(() => new Date(`${day}T${time}:00`), [day, time]);
 
-  useEffect(() => {
-    if (!open || endTimeEdited || Number.isNaN(start.getTime())) return;
-    const autoEnd = new Date(start.getTime() + totalDuration * 60000);
+  const recalcEndTime = (nextStart: Date, nextDuration: number) => {
+    if (Number.isNaN(nextStart.getTime())) return;
+    const autoEnd = new Date(nextStart.getTime() + nextDuration * 60000);
     setEndTime(minutesToTime(autoEnd.getHours() * 60 + autoEnd.getMinutes()));
-  }, [open, endTimeEdited, start, totalDuration]);
+  };
 
   const end = useMemo(() => new Date(`${day}T${endTime}:00`), [day, endTime]);
   const displayDuration =
@@ -249,10 +249,15 @@ export function AppointmentDialog({
                           <Checkbox
                             checked={selected.includes(s.id)}
                             onCheckedChange={(v) => {
+                              const nextSelected = v
+                                ? [...selected, s.id]
+                                : selected.filter((id) => id !== s.id);
+                              const nextDuration = activeServices
+                                .filter((item) => nextSelected.includes(item.id))
+                                .reduce((sum, item) => sum + item.duration_min, 0);
+                              setSelected(nextSelected);
                               setEndTimeEdited(false);
-                              setSelected((prev) =>
-                                v ? [...prev, s.id] : prev.filter((id) => id !== s.id),
-                              );
+                              recalcEndTime(start, nextDuration);
                             }}
                           />
                           <span className="min-w-0 flex-1 text-sm">{s.name}</span>
@@ -276,7 +281,17 @@ export function AppointmentDialog({
             </div>
             <div className="space-y-2">
               <Label>Время начала</Label>
-              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+              <Input
+                type="time"
+                value={time}
+                onChange={(e) => {
+                  const nextTime = e.target.value;
+                  setTime(nextTime);
+                  if (!endTimeEdited) {
+                    recalcEndTime(new Date(`${day}T${nextTime}:00`), totalDuration);
+                  }
+                }}
+              />
             </div>
             <div className="space-y-2">
               <Label>Время окончания</Label>

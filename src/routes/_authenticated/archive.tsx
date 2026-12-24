@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarClock, Trash2 } from "lucide-react";
+import { CalendarClock, Clock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RescheduleDialog } from "@/components/dialogs/RescheduleDialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAppointments, useDeleteAppointment, useProfile } from "@/lib/api";
-import { formatDateShort, formatMoney, formatTime } from "@/lib/format";
+import { formatDateShort, formatDuration, formatMoney, formatTime } from "@/lib/format";
 import type { AppointmentFull } from "@/lib/types";
 import { filterCancellations, type CancellationFilter } from "@/lib/appointment-status";
 
@@ -41,25 +41,66 @@ function CancellationJournal() {
     </ToggleGroup>
     {isPending ? <p className="text-sm text-muted-foreground">Загрузка…</p> : error ? <p role="alert" className="text-sm text-destructive">Не удалось загрузить записи: {error.message}</p> : items.length === 0 ? <p className="py-12 text-center text-muted-foreground">Отменённых записей пока нет</p> :
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {items.map((a) => <article key={a.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-label={`Отмена: ${a.client?.first_name ?? "Клиент"}`}>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 className="min-w-0 break-words font-semibold">{a.client?.first_name} {a.client?.last_name}</h2>
-            <AppointmentStatusBadge status={a.status} />
-          </div>
-          <p className="break-words text-sm">{a.services.map((s) => s.name).join(", ") || "Без услуги"}</p>
-          <div className="flex flex-wrap justify-between gap-2 text-sm">
-            <span className="text-muted-foreground">{formatDateShort(a.starts_at)} · {formatTime(a.starts_at)}–{formatTime(a.ends_at)}</span>
-            <span className="font-medium">{formatMoney(Number(a.total_price), profile?.currency)}</span>
-          </div>
-          {a.comment && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{a.comment}</p>}
-          <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-3">
-            <Button variant="outline" onClick={() => setRescheduling(a)}><CalendarClock className="size-4" />Перенести</Button>
-            <ConfirmDialog trigger={<Button variant="ghost" disabled={del.isPending}><Trash2 className="size-4" />Удалить</Button>} title="Удалить запись?" description="Будет удалена только эта запись. Другие записи клиента останутся без изменений." destructive confirmLabel="Удалить" onConfirm={async () => {
-              try { await del.mutateAsync(a.id); toast.success("Запись удалена"); }
-              catch (e) { toast.error("Не удалось удалить запись", { description: e instanceof Error ? e.message : "Попробуйте снова" }); }
-            }} />
-          </div>
-        </article>)}
+        {items.map((a) => (
+          <article
+            key={a.id}
+            className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-border bg-card p-4 text-left shadow-sm"
+            aria-label={`Отмена: ${a.client?.first_name ?? "Клиент"}`}
+          >
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
+                <Clock className="size-3.5" />
+                {formatDateShort(a.starts_at)} · {formatTime(a.starts_at)}–{formatTime(a.ends_at)}
+              </span>
+              <AppointmentStatusBadge status={a.status} />
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <h2 className="break-words text-base font-semibold leading-snug text-foreground">
+                {a.client ? `${a.client.first_name} ${a.client.last_name ?? ""}`.trim() : "Клиент удалён"}
+              </h2>
+              <p className="break-words text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                {a.services.map((s) => s.name).join(", ") || "Без услуги"}
+              </p>
+              {a.comment && (
+                <p className="mt-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 whitespace-pre-wrap break-words text-xs text-muted-foreground">
+                  {a.comment}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
+                {formatDuration(a.total_duration)}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {formatMoney(Number(a.total_price), profile?.currency)}
+              </span>
+            </div>
+
+            <div className="mt-auto flex flex-wrap gap-2 border-t border-border/60 pt-3">
+              <Button variant="outline" size="sm" onClick={() => setRescheduling(a)}>
+                <CalendarClock className="mr-1.5 size-4" />Перенести
+              </Button>
+              <ConfirmDialog
+                trigger={
+                  <Button variant="outline" size="sm" disabled={del.isPending}>
+                    <Trash2 className="mr-1.5 size-4" />Удалить
+                  </Button>
+                }
+                title="Удалить запись?"
+                description="Будет удалена только эта запись. Другие записи клиента останутся без изменений."
+                destructive
+                confirmLabel="Удалить"
+                onConfirm={async () => {
+                  try { await del.mutateAsync(a.id); toast.success("Запись удалена"); }
+                  catch (e) { toast.error("Не удалось удалить запись", { description: e instanceof Error ? e.message : "Попробуйте снова" }); }
+                }}
+              />
+            </div>
+          </article>
+        ))}
       </div>}
     <RescheduleDialog appointment={rescheduling} onClose={() => setRescheduling(null)} />
   </div>;
