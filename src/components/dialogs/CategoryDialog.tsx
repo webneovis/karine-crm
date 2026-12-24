@@ -65,7 +65,6 @@ export function CategoryDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 const count = categoryServiceCount(services, c.id);
                 return (
                   <li key={c.id} className={cn("flex items-center gap-2 px-4 py-2", editing?.id === c.id && "bg-accent/40")}>
-                    <span className="size-3 shrink-0 rounded-full bg-primary" />
                     <p className="min-w-0 flex-1 truncate text-sm">
                       {c.name}<span className="text-muted-foreground"> · {count}</span>
                     </p>

@@ -255,10 +255,6 @@ export function AppointmentDialog({
                               );
                             }}
                           />
-                          <span
-                            className="size-2.5 shrink-0 rounded-full bg-primary"
-                            aria-hidden
-                          />
                           <span className="min-w-0 flex-1 text-sm">{s.name}</span>
                           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                             {formatDuration(s.duration_min)} ·{" "}
