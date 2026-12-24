@@ -49,9 +49,9 @@ export function RescheduleDialog({ appointment, onClose }: { appointment: Appoin
       </div>
       {conflict && <p role="alert" className="text-sm text-destructive">{conflict}</p>}
       {valid && !conflict && !unchanged && <p className="text-sm text-success">Время свободно · окончание {formatTime(end)}</p>}
-      <DialogFooter>
-        <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>Отмена</Button>
-        <Button disabled={mutation.isPending || !valid || !!conflict || unchanged} onClick={submit}>{mutation.isPending && <Loader2 className="size-4 animate-spin" />}Перенести</Button>
+      <DialogFooter className="grid grid-cols-2 gap-3 sm:space-x-0">
+        <Button variant="outline" className="w-full" disabled={mutation.isPending} onClick={onClose}>Отмена</Button>
+        <Button className="w-full" disabled={mutation.isPending || !valid || !!conflict || unchanged} onClick={submit}>{mutation.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}Перенести</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>;
