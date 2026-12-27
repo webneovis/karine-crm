@@ -5,7 +5,6 @@ import {
   CalendarDays,
   Archive,
   LayoutDashboard,
-  LogOut,
   Ellipsis,
   Menu,
   Moon,
@@ -17,7 +16,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { useSignOut } from "@/hooks/useSignOut";
 import { useProfile, useSignedUrl, useUpdateProfile } from "@/lib/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationsMenu } from "@/components/NotificationsMenu";
@@ -137,7 +135,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile } = useProfile();
   const { data: avatarUrl } = useSignedUrl(profile?.avatar_url);
   const updateProfile = useUpdateProfile();
-  const signOut = useSignOut();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -198,31 +195,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="flex-1 overflow-y-auto">
                 <NavLinks onNavigate={() => setMobileOpen(false)} />
               </div>
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    void signOut();
-                  }}
-                  className="flex flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground"
-                >
-                  <LogOut className="size-[18px]" />
-                  Выйти
-                </button>
+              <div className="mt-4 border-t border-border pt-4">
                 <Button
                   type="button"
-                  variant="outline"
-                  size="icon"
+                  variant="ghost"
                   disabled={updateProfile.isPending}
                   aria-label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-                  title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
                   onClick={() =>
                     updateProfile.mutate({ theme: theme === "dark" ? "light" : "dark" })
                   }
-                  className="size-9 shrink-0 rounded-lg"
+                  className="w-full justify-start gap-3 px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
                 >
-                  {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                  {theme === "dark" ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+                  {theme === "dark" ? "Светлая тема" : "Тёмная тема"}
                 </Button>
               </div>
             </SheetContent>
