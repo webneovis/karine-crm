@@ -187,7 +187,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SheetTitle className="text-base leading-none">
                   Karine <span className="text-primary">CRM</span>
                 </SheetTitle>
-                <SheetClose className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                <SheetClose className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
                   <X className="size-4" />
                   <span className="sr-only">Закрыть меню</span>
                 </SheetClose>
