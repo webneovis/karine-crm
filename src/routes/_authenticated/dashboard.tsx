@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Clock, Plus, Sofa } from "lucide-react";
+import { ChevronRight, Clock, Plus, Sofa } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ClientAvatar } from "@/components/ClientAvatar";
 import { AppointmentDialog } from "@/components/dialogs/AppointmentDialog";
 import { DayFeed, Timeline, ViewModeMenu, dayBreaks } from "@/components/DayTimeline";
 import { dayStatusCellClasses, todayStatusMarkerClasses } from "@/components/DayStatusIndicator";
 import { useAppointments, useProfile, useTimeBlocks, useWorkDays } from "@/lib/api";
 import { useScheduleView } from "@/hooks/useScheduleView";
-import { WEEKDAYS_SHORT, formatDayTitle, formatTime, timeToMinutes, toDayKey } from "@/lib/format";
+import { WEEKDAYS_SHORT, formatDayTitle, formatDuration, formatMoney, formatTime, initials, timeToMinutes, toDayKey } from "@/lib/format";
 import { calendarDayKind, canAddCalendarAppointment, centeredWeekDays, formatCountdown, nextUpcomingAppointment, timelineAppointments } from "@/lib/calendar";
 import { type AppointmentFull } from "@/lib/types";
 import { countAppointmentStatuses, isCancellation } from "@/lib/appointment-status";
@@ -122,17 +123,53 @@ function Dashboard() {
           )}
         </div>
       </section>
-      {next && (
-        <div className="surface mb-3 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm">
-          <Clock className="size-4 shrink-0 text-primary" />
-          <span>До клиента {next.client ? (
-            <Link to="/clients/$clientId" params={{ clientId: next.client.id }} className="font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              {next.client.first_name}
-            </Link>
-          ) : <b className="font-semibold">—</b>}: {" "}
-            <span className="font-semibold text-primary">{formatCountdown(new Date(next.starts_at).getTime() - now.getTime())}</span></span>
-        </div>
-      )}
+      {next && (() => {
+        const nextClientName = next.client
+          ? [next.client.first_name, next.client.last_name].filter(Boolean).join(" ")
+          : "Клиент удалён";
+        const content = (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Clock className="size-4 shrink-0" />
+                Следующий клиент
+              </span>
+              <span className="rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                Через {formatCountdown(new Date(next.starts_at).getTime() - now.getTime())}
+              </span>
+            </div>
+            <div className="mt-3 flex items-center gap-3">
+              <ClientAvatar
+                photo={next.client?.photo_url ?? null}
+                name={initials(next.client?.first_name ?? "", next.client?.last_name)}
+                className="size-11 shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-semibold leading-snug text-foreground">
+                  {nextClientName}
+                </p>
+                <p className="mt-0.5 truncate text-xs tabular-nums text-muted-foreground">
+                  {formatTime(next.starts_at)} · {formatDuration(next.total_duration)} · {formatMoney(Number(next.total_price), cur)}
+                </p>
+              </div>
+              {next.client && (
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              )}
+            </div>
+          </>
+        );
+        return next.client ? (
+          <Link
+            to="/clients/$clientId"
+            params={{ clientId: next.client.id }}
+            className="surface group mb-3 block rounded-xl p-4 transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {content}
+          </Link>
+        ) : (
+          <div className="surface mb-3 rounded-xl p-4">{content}</div>
+        );
+      })()}
       {isLoading ? null : kind === "off" ? (
         <div className="surface flex flex-col items-center justify-center gap-4 rounded-xl px-6 py-24 text-center">
           <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
