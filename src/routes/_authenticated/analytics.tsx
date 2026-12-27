@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAppointments, useProfile } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { isCancellation } from "@/lib/appointment-status";
@@ -23,49 +22,108 @@ function AnalyticsPage() {
   const { data: appts = [] } = useAppointments();
   const { data: profile } = useProfile();
   const cur = profile?.currency ?? "UAH";
-  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [period, setPeriod] = useState<string>("all");
+
+  const years = useMemo(() => {
+    const set = new Set<number>();
+    for (const a of appts) {
+      const y = new Date(a.starts_at).getFullYear();
+      if (!Number.isNaN(y)) set.add(y);
+    }
+    return [...set].sort((a, b) => b - a);
+  }, [appts]);
+
+  const activePeriod = period === "all" || years.includes(Number(period)) ? period : "all";
 
   const data = useMemo(() => {
-    const months = Array.from({ length: 12 }, (_, month) => {
-      const d = new Date(year, month, 1);
-      return {
-        key: `${year}-${month}`,
-        label: d.toLocaleDateString("ru-RU", { month: "short" }),
-        income: 0,
-        count: 0,
-      };
-    });
+    const isAll = activePeriod === "all";
+    const selectedYear = isAll ? null : Number(activePeriod);
+    const filtered = isAll
+      ? appts
+      : appts.filter((a) => new Date(a.starts_at).getFullYear() === selectedYear);
+
+    const bars = isAll
+      ? [...years].reverse().map((y) => ({
+          key: String(y),
+          label: String(y),
+          income: 0,
+          count: 0,
+        }))
+      : Array.from({ length: 12 }, (_, month) => {
+          const d = new Date(selectedYear!, month, 1);
+          return {
+            key: `${selectedYear}-${month}`,
+            label: d.toLocaleDateString("ru-RU", { month: "short" }),
+            income: 0,
+            count: 0,
+          };
+        });
+
     const services = new Map<string, { count: number; income: number }>();
     let cancelled = 0;
-    for (const a of appts) {
-      if (isCancellation(a.status)) { cancelled++; continue; }
+    let completedCount = 0;
+    let total = 0;
+
+    for (const a of filtered) {
+      if (isCancellation(a.status)) {
+        cancelled++;
+        continue;
+      }
       if (a.status !== "completed") continue;
+      completedCount++;
+      const price = Number(a.total_price);
+      total += price;
+
       const d = new Date(a.starts_at);
-      const m = months.find((x) => x.key === `${d.getFullYear()}-${d.getMonth()}`);
-      if (m) { m.income += Number(a.total_price); m.count++; }
+      const barKey = isAll ? String(d.getFullYear()) : `${d.getFullYear()}-${d.getMonth()}`;
+      const bar = bars.find((x) => x.key === barKey);
+      if (bar) {
+        bar.income += price;
+        bar.count++;
+      }
+
       for (const s of a.services) {
         const v = services.get(s.name) ?? { count: 0, income: 0 };
-        v.count++; v.income += Number(s.price);
+        v.count++;
+        v.income += Number(s.price);
         services.set(s.name, v);
       }
     }
-    const completed = appts.filter((a) => a.status === "completed");
-    const total = completed.reduce((s, a) => s + Number(a.total_price), 0);
+
     return {
-      months,
+      isAll,
+      bars,
       top: [...services.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 6),
       total,
-      avg: completed.length ? total / completed.length : 0,
+      avg: completedCount ? total / completedCount : 0,
       cancelled,
-      completed: completed.length,
+      completed: completedCount,
     };
-  }, [appts, year]);
+  }, [appts, activePeriod, years]);
 
-  const max = Math.max(1, ...data.months.map((m) => m.income));
+  const max = Math.max(1, ...data.bars.map((b) => b.income));
 
   return (
     <div className="animate-rise">
-      <PageHeader title="Аналитика" description="Доход и популярность услуг" />
+      <PageHeader
+        title="Аналитика"
+        description="Доход и популярность услуг"
+        actions={
+          <Select value={activePeriod} onValueChange={setPeriod}>
+            <SelectTrigger className="w-44" aria-label="Период аналитики">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">За весь период</SelectItem>
+              {years.map((y) => (
+                <SelectItem key={y} value={String(y)}>
+                  {y} год
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
       <div className="grid gap-4 sm:grid-cols-4">
         <Card label="Общий доход" value={formatMoney(data.total, cur)} />
         <Card label="Средний чек" value={formatMoney(data.avg, cur)} />
@@ -74,54 +132,33 @@ function AnalyticsPage() {
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <section className="surface min-w-0 rounded-xl p-5">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="font-semibold">Доход по месяцам</h2>
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-8"
-                aria-label="Предыдущий год"
-                onClick={() => setYear((y) => y - 1)}
-              >
-                <ChevronLeft className="size-4" />
-              </Button>
-              <span className="min-w-12 text-center text-sm font-semibold tabular-nums">{year}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-8"
-                aria-label="Следующий год"
-                onClick={() => setYear((y) => y + 1)}
-              >
-                <ChevronRight className="size-4" />
-              </Button>
-            </div>
-          </div>
-          <div className="overflow-x-auto pb-1 scroll-slim">
-            <div className="flex h-52 min-w-[520px] items-end gap-2 sm:min-w-0">
-              {data.months.map((m) => (
-                <div
-                  key={m.key}
-                  className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-                  title={`${m.label} ${year}: ${formatMoney(m.income, cur)}`}
-                >
-                  <span className="text-[10px] tabular-nums text-muted-foreground">
-                    {m.income > 0 ? Math.round(m.income) : ""}
-                  </span>
-                  <div className="flex w-full flex-1 items-end">
-                    <div
-                      className="w-full rounded-t-md bg-primary transition-all"
-                      style={{ height: `${(m.income / max) * 100}%`, minHeight: m.income > 0 ? 4 : 2 }}
-                    />
+          <h2 className="mb-4 font-semibold">{data.isAll ? "Доход по годам" : "Доход по месяцам"}</h2>
+          {data.bars.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Пока нет данных</p>
+          ) : (
+            <div className="overflow-x-auto pb-1 scroll-slim">
+              <div className={`flex h-52 items-end gap-2 ${data.isAll ? "" : "min-w-[520px] sm:min-w-0"}`}>
+                {data.bars.map((b) => (
+                  <div
+                    key={b.key}
+                    className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                    title={`${b.label}: ${formatMoney(b.income, cur)}`}
+                  >
+                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                      {b.income > 0 ? Math.round(b.income) : ""}
+                    </span>
+                    <div className="flex w-full flex-1 items-end">
+                      <div
+                        className="w-full rounded-t-md bg-primary transition-all"
+                        style={{ height: `${(b.income / max) * 100}%`, minHeight: b.income > 0 ? 4 : 2 }}
+                      />
+                    </div>
+                    <span className="text-[11px] capitalize text-muted-foreground">{b.label}</span>
                   </div>
-                  <span className="text-[11px] capitalize text-muted-foreground">{m.label}</span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </section>
         <section className="surface min-w-0 rounded-xl p-5">
           <h2 className="mb-4 font-semibold">Популярные услуги</h2>
