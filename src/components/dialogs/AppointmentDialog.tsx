@@ -70,9 +70,11 @@ export function AppointmentDialog({
   const [endTimeEdited, setEndTimeEdited] = useState(false);
   const [comment, setComment] = useState("");
   const [status, setStatus] = useState<AppointmentStatus>("planned");
+  const [justSaved, setJustSaved] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    setJustSaved(false);
     if (appointment) {
       const start = new Date(appointment.starts_at);
       const finish = new Date(appointment.ends_at);
@@ -129,6 +131,9 @@ export function AppointmentDialog({
 
   const conflict = useMemo(() => {
     if (
+      !open ||
+      justSaved ||
+      save.isPending ||
       !isCalendarAppointment(status) ||
       !chosen.length ||
       Number.isNaN(start.getTime()) ||
@@ -145,7 +150,7 @@ export function AppointmentDialog({
       workDays,
       blocks,
     });
-  }, [status, chosen.length, start, end, appointment?.id, appointments, workDays, blocks]);
+  }, [open, justSaved, save.isPending, status, chosen.length, start, end, appointment?.id, appointments, workDays, blocks]);
 
   const submit = async () => {
     if (submitting.current) return;
@@ -191,6 +196,7 @@ export function AppointmentDialog({
           color: s.color,
         })),
       });
+      setJustSaved(true);
       toast.success(appointment ? "Запись обновлена" : "Запись создана");
       onOpenChange(false);
     } catch (e) {
@@ -356,7 +362,7 @@ export function AppointmentDialog({
         </div>
 
         <DialogFooter className="grid grid-cols-2 gap-3 border-t border-border px-6 py-4 sm:space-x-0">
-          {appointment && appointment.status !== "rescheduled" && (
+          {appointment && appointment.status !== "rescheduled" && appointment.status !== "completed" && (
             <Button variant="outline" className="col-span-2 w-full" onClick={() => setRescheduleOpen(true)}>
               Перенести
             </Button>
