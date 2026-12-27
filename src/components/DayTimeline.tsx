@@ -270,6 +270,18 @@ export function FeedEntries({ items, breaks, cur, onPick }: { items: Appointment
   );
 }
 
+function AppointmentCountBadge({ count, label }: { count: number; label?: string }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary"
+      aria-label={label ?? `Записей: ${count}`}
+    >
+      <CalendarDays className="size-3.5" />
+      {count}
+    </span>
+  );
+}
+
 /** Лента одного дня: записи и перерывы в хронологическом порядке. */
 export function DayFeed({ items, breaks, cur, onPick, countLabel }: {
   items: AppointmentFull[]; breaks: TimelineBreak[]; cur: string; onPick: (a: AppointmentFull) => void; countLabel?: string;
@@ -278,7 +290,7 @@ export function DayFeed({ items, breaks, cur, onPick, countLabel }: {
     <div className="surface rounded-xl p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         {items.length === 0 ? <p className="text-sm text-muted-foreground">Записей нет</p> : <span />}
-        {countLabel && <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-primary">{countLabel}</span>}
+        {countLabel && <AppointmentCountBadge count={items.length} label={countLabel} />}
       </div>
       <FeedEntries items={items} breaks={breaks} cur={cur} onPick={onPick} />
     </div>
@@ -316,7 +328,7 @@ export function WeekFeed({ days, workDays, blocks, itemsByDay, todayKey = toDayK
               </div>
               <div className="flex items-center gap-2">
                 {kind !== "off" && (items.length
-                  ? <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-primary">Записей: {items.length}</span>
+                  ? <AppointmentCountBadge count={items.length} />
                   : <span className="text-xs text-muted-foreground">Записей нет</span>)}
                 {canAdd && (
                   <Button
@@ -364,7 +376,7 @@ export function Timeline({
       {(items.length === 0 || countLabel) && (
         <div className="mb-3 flex items-center justify-between gap-2">
           {items.length === 0 ? <p className="text-sm text-muted-foreground">Записей нет</p> : <span />}
-          {countLabel && <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-primary">{countLabel}</span>}
+          {countLabel && <AppointmentCountBadge count={items.length} label={countLabel} />}
         </div>
       )}
       <div className="relative flex" style={{ height }}>
