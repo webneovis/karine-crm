@@ -169,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div>
             <p className="text-sm font-semibold leading-none">
-              Karine <span className="text-success dark:text-primary">CRM</span>
+              Karine <span className="text-primary">CRM</span>
             </p>
             <p className="mt-1 text-xs text-muted-foreground">Записи и клиенты</p>
           </div>
@@ -188,7 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SheetContent side="left" hideClose className="flex w-72 flex-col gap-0 px-4 py-6">
               <div className="mb-6 flex items-center justify-between px-2">
                 <SheetTitle className="text-base leading-none">
-                  Karine <span className="text-success dark:text-primary">CRM</span>
+                  Karine <span className="text-primary">CRM</span>
                 </SheetTitle>
                 <SheetClose className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
                   <X className="size-4" />

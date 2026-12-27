@@ -109,7 +109,7 @@ function AuthPage() {
             <Sparkles className="size-4" />
           </div>
           <span className="font-semibold">
-            Karine <span className="text-success dark:text-primary">CRM</span>
+            Karine <span className="text-primary">CRM</span>
           </span>
         </div>
         <div className="max-w-md">

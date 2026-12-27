@@ -107,7 +107,6 @@ function AnalyticsPage() {
     <div className="animate-rise">
       <PageHeader
         title="Аналитика"
-        description="Доход и популярность услуг"
         actions={
           <Select value={activePeriod} onValueChange={setPeriod}>
             <SelectTrigger className="w-44" aria-label="Период аналитики">
