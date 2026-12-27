@@ -206,9 +206,6 @@ function CalendarPage() {
                     <span className={cn("text-sm font-semibold capitalize", isCurrentMonth && "text-primary")}>
                       {monthName}
                     </span>
-                    {isCurrentMonth && (
-                      <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
-                    )}
                   </div>
                   <div className="space-y-1 text-xs text-muted-foreground">
                     <p className={cn("flex items-center gap-1.5", !appointmentsLoading && summary.appointments > 0 && "font-medium text-primary")}>

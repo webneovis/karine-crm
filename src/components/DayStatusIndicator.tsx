@@ -17,7 +17,11 @@ export function todayStatusMarkerClasses() {
 
 export function DayStatusIndicator({ kind }: { kind: DayStatusKind }) {
   return <span aria-hidden="true" data-day-indicator={kind} className={cn(
-    "inline-block size-2 shrink-0 rounded-full",
-    kind === "working" ? "bg-success" : kind === "off" ? "bg-destructive" : "border border-muted-foreground bg-transparent",
+    "inline-block size-2 shrink-0 rounded-full border",
+    kind === "working"
+      ? "border-success bg-success/20"
+      : kind === "off"
+        ? "border-destructive bg-destructive/20"
+        : "border-muted-foreground bg-transparent",
   )} />;
 }
