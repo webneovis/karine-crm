@@ -100,7 +100,13 @@ function AppointmentBlock({
         className="group absolute inset-x-1 flex cursor-pointer flex-col justify-between overflow-hidden rounded-lg border border-border bg-card py-1.5 pl-3 pr-2 text-left shadow-sm transition-all hover:border-border/80 hover:bg-accent/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ top: top + 1, height: blockHeight }}
       >
-        <span aria-hidden className="absolute inset-y-1.5 left-1 w-1 rounded-full bg-primary" />
+        <span
+          aria-hidden
+          className={cn(
+            "absolute inset-y-1.5 left-1 w-1 rounded-full",
+            a.status === "planned" ? "border border-primary bg-transparent" : "bg-primary",
+          )}
+        />
 
         {blockHeight < 42 ? (
           <div className="flex h-full items-center justify-between gap-1.5">
@@ -147,7 +153,11 @@ function AppointmentBlock({
     >
       <span
         aria-hidden
-        className={cn("absolute left-1.5 w-1 rounded-full bg-primary", blockHeight < 52 ? "inset-y-1.5" : "inset-y-2.5")}
+        className={cn(
+          "absolute left-1.5 w-1 rounded-full",
+          blockHeight < 52 ? "inset-y-1.5" : "inset-y-2.5",
+          a.status === "planned" ? "border border-primary bg-transparent" : "bg-primary",
+        )}
       />
 
       {blockHeight < 58 ? (
@@ -222,7 +232,10 @@ export function AppointmentCard({ a, cur, onPick }: { a: AppointmentFull; cur: s
     >
       <span
         aria-hidden
-        className="absolute inset-y-3 left-1.5 w-1 rounded-full bg-primary"
+        className={cn(
+          "absolute inset-y-3 left-1.5 w-1 rounded-full",
+          a.status === "planned" ? "border border-primary bg-transparent" : "bg-primary",
+        )}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
