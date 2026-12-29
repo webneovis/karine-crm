@@ -73,6 +73,7 @@ function translateAuthError(message: string): string {
 
 function AuthPage() {
   const navigate = useNavigate();
+  const [tab, setTab] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -167,15 +168,6 @@ function AuthPage() {
               чтобы завершить создание аккаунта.
             </p>
           </div>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              setSentTo(null);
-            }}
-          >
-            Вернуться ко входу
-          </Button>
         </div>
       </div>
     );
@@ -206,12 +198,18 @@ function AuthPage() {
 
       <div className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
-          <h1 className="text-2xl font-semibold tracking-tight">Вход в кабинет</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {tab === "signup" ? "Регистрация" : "Вход в кабинет"}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Управляйте записями и клиентами в одном месте
           </p>
 
-          <Tabs defaultValue="signin" className="mt-8">
+          <Tabs
+            value={tab}
+            onValueChange={(v) => setTab(v as "signin" | "signup")}
+            className="mt-8"
+          >
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">Вход</TabsTrigger>
               <TabsTrigger value="signup">Регистрация</TabsTrigger>
