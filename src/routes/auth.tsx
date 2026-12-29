@@ -39,8 +39,22 @@ function translateAuthError(message: string): string {
   if (lower.includes("invalid email") || lower.includes("unable to validate email")) {
     return "Некорректный формат email";
   }
-  if (lower.includes("weak_password") || (lower.includes("password") && lower.includes("6"))) {
+  if (lower.includes("password") && lower.includes("6")) {
     return "Пароль должен содержать не менее 6 символов";
+  }
+  if (
+    lower.includes("weak_password") ||
+    lower.includes("easy to guess") ||
+    lower.includes("leaked") ||
+    lower.includes("pwned") ||
+    lower.includes("weak") ||
+    lower.includes("password should") ||
+    lower.includes("lowercase") ||
+    lower.includes("uppercase") ||
+    lower.includes("digit") ||
+    lower.includes("symbol")
+  ) {
+    return "Пароль слишком простой или не соответствует требованиям безопасности сервера. Попробуйте другой пароль (например, добавьте заглавную букву или спецсимвол) или отключите проверку слабых паролей в настройках Supabase Auth.";
   }
   if (lower.includes("invalid login credentials")) {
     return "Неверный email или пароль";
@@ -54,7 +68,7 @@ function translateAuthError(message: string): string {
   if (lower.includes("signup is disabled")) {
     return "Регистрация временно отключена";
   }
-  return message;
+  return "Ошибка авторизации. Проверьте введённые данные и попробуйте снова";
 }
 
 function AuthPage() {
@@ -215,7 +229,7 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={signUp} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Как Вас зовут</Label>
+                  <Label htmlFor="name">Как Вас зовут?</Label>
                   <Input
                     id="name"
                     required
