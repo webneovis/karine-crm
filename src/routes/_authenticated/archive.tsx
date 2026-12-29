@@ -59,7 +59,6 @@ function CancellationJournal() {
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
-                <Clock className="size-3.5" />
                 {formatDateShort(a.starts_at)} · {formatTime(a.starts_at)}–{formatTime(a.ends_at)}
               </span>
               <AppointmentStatusBadge status={a.status} />
