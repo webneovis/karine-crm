@@ -17,6 +17,7 @@ function makeAppt(
     created_at: starts_at,
     ends_at: starts_at,
     legacy_status: null,
+    location: "home",
     rescheduled_from_id: null,
     starts_at,
     status,

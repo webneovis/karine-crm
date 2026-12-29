@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Building2, Home, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -69,6 +69,7 @@ export function AppointmentDialog({
   const [endTime, setEndTime] = useState("10:00");
   const [endTimeEdited, setEndTimeEdited] = useState(false);
   const [comment, setComment] = useState("");
+  const [location, setLocation] = useState<"home" | "salon">("home");
   const [status, setStatus] = useState<AppointmentStatus>("planned");
   const [justSaved, setJustSaved] = useState(false);
 
@@ -85,6 +86,7 @@ export function AppointmentDialog({
       setEndTime(minutesToTime(finish.getHours() * 60 + finish.getMinutes()));
       setEndTimeEdited(true);
       setComment(appointment.comment ?? "");
+      setLocation(appointment.location === "salon" ? "salon" : "home");
       setStatus(normalizeAppointmentStatus(appointment.status));
     } else {
       const start = defaultStart ?? new Date();
@@ -96,6 +98,7 @@ export function AppointmentDialog({
       setEndTime(startText);
       setEndTimeEdited(false);
       setComment("");
+      setLocation("home");
       setStatus("planned");
     }
   }, [open, appointment, defaultStart, defaultClientId]);
@@ -187,6 +190,7 @@ export function AppointmentDialog({
         starts_at: start.toISOString(),
         ends_at: end.toISOString(),
         comment: comment.trim() || null,
+        location,
         status,
         services: chosen.map((s) => ({
           service_id: s.id,
@@ -332,6 +336,36 @@ export function AppointmentDialog({
               </Select>
             </div>
           )}
+
+          <div className="space-y-2">
+            <Label>Место проведения</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setLocation("home")}
+                className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-4 text-sm font-medium transition-colors ${
+                  location === "home"
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                }`}
+              >
+                <Home className="size-7" />
+                <span>Дома</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocation("salon")}
+                className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-4 text-sm font-medium transition-colors ${
+                  location === "salon"
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                }`}
+              >
+                <Building2 className="size-7" />
+                <span>В салоне</span>
+              </button>
+            </div>
+          </div>
 
           <div className="space-y-2">
             <Label>Комментарий</Label>

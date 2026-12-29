@@ -254,6 +254,7 @@ export type AppointmentInput = {
   starts_at: string;
   ends_at: string;
   comment: string | null;
+  location?: "home" | "salon";
   status: Appointment["status"];
   services: Array<Pick<AppointmentService, "service_id" | "name" | "price" | "duration_min" | "color">>;
 };
@@ -270,6 +271,7 @@ export function useSaveAppointment() {
         starts_at: input.starts_at,
         ends_at: input.ends_at,
         comment: input.comment,
+        location: input.location ?? "home",
         status: input.status,
         total_price: totalPrice,
         total_duration: totalDuration,
