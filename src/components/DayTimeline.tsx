@@ -61,8 +61,7 @@ function appointmentMeta(a: AppointmentFull, cur: string) {
 
 function TimePill({ timeRange }: { timeRange: string }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
-      <Clock className="size-3.5" />
+    <span className="inline-flex shrink-0 items-center rounded-md bg-muted/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
       {timeRange}
     </span>
   );
