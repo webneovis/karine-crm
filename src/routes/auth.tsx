@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Loader2, Sparkles, Eye, EyeOff } from "lucide-react";
+import { Loader2, Sparkles, Eye, EyeOff, MailCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -79,6 +79,7 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -131,6 +132,7 @@ function AuthPage() {
       email: trimmedEmail,
       password,
       options: {
+        emailRedirectTo: window.location.origin,
         data: { full_name: trimmedName },
       },
     });
@@ -144,11 +146,40 @@ function AuthPage() {
       navigate({ to: "/dashboard", replace: true });
       return;
     }
-    toast.error("Не удалось войти автоматически", {
-      description:
-        "Сервер требует подтверждения email. Отключите «Confirm email» в настройках Supabase Auth для мгновенного входа.",
+    setSentTo(trimmedEmail);
+    toast.success("Проверьте почту", {
+      description: "Мы отправили письмо со ссылкой для подтверждения регистрации.",
     });
   };
+
+  if (sentTo) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-6">
+        <div className="w-full max-w-md space-y-5 rounded-2xl border bg-card p-8 text-center shadow-sm">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <MailCheck className="size-6" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-bold">Подтвердите email</h1>
+            <p className="text-sm text-muted-foreground">
+              Мы отправили ссылку для подтверждения регистрации на{" "}
+              <span className="font-medium text-foreground">{sentTo}</span>. Перейдите по ней,
+              чтобы завершить создание аккаунта.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => {
+              setSentTo(null);
+            }}
+          >
+            Вернуться ко входу
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
