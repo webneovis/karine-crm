@@ -160,12 +160,14 @@ function AppointmentBlock({
         </div>
       ) : blockHeight < 96 ? (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-sm font-semibold leading-tight text-foreground">{clientName}</span>
-            <AppointmentStatusBadge status={a.status} />
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-sm font-semibold leading-tight text-foreground">{clientName}</span>
+              <AppointmentStatusBadge status={a.status} />
+            </div>
+            <p className="truncate text-xs text-muted-foreground">{servicesText}</p>
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="truncate text-muted-foreground">{servicesText}</span>
+          <div className="flex items-center justify-end text-xs">
             <span className="shrink-0 font-semibold tabular-nums text-foreground">{priceText}</span>
           </div>
         </>
