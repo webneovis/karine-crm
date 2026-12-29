@@ -277,29 +277,47 @@ export function useSaveAppointment() {
         total_duration: totalDuration,
       };
 
+      const isMissingLocationColumn = (err: { message?: string } | null | undefined) =>
+        Boolean(err?.message?.includes("location") && err?.message?.includes("schema cache"));
+
       let appointmentId = input.id;
       if (appointmentId) {
-        unwrap(
-          await supabase
+        let updateRes = await supabase
+          .from("appointments")
+          .update(payload)
+          .eq("id", appointmentId)
+          .select("id")
+          .single();
+        if (isMissingLocationColumn(updateRes.error)) {
+          const { location: _location, ...fallbackPayload } = payload;
+          updateRes = await supabase
             .from("appointments")
-            .update(payload)
+            .update(fallbackPayload)
             .eq("id", appointmentId)
             .select("id")
-            .single(),
-        );
+            .single();
+        }
+        unwrap(updateRes);
         const { error } = await supabase
           .from("appointment_services")
           .delete()
           .eq("appointment_id", appointmentId);
         if (error) throw new Error(error.message);
       } else {
-        const created = unwrap(
-          await supabase
+        let insertRes = await supabase
+          .from("appointments")
+          .insert({ ...payload, user_id: uid })
+          .select("id")
+          .single();
+        if (isMissingLocationColumn(insertRes.error)) {
+          const { location: _location, ...fallbackPayload } = payload;
+          insertRes = await supabase
             .from("appointments")
-            .insert({ ...payload, user_id: uid })
+            .insert({ ...fallbackPayload, user_id: uid })
             .select("id")
-            .single(),
-        );
+            .single();
+        }
+        const created = unwrap(insertRes);
         appointmentId = created.id;
       }
 
