@@ -254,7 +254,6 @@ export type AppointmentInput = {
   starts_at: string;
   ends_at: string;
   comment: string | null;
-  location?: "home" | "salon";
   status: Appointment["status"];
   services: Array<Pick<AppointmentService, "service_id" | "name" | "price" | "duration_min" | "color">>;
 };
@@ -271,63 +270,34 @@ export function useSaveAppointment() {
         starts_at: input.starts_at,
         ends_at: input.ends_at,
         comment: input.comment,
-        location: input.location ?? "home",
         status: input.status,
         total_price: totalPrice,
         total_duration: totalDuration,
       };
 
-      const isMissingLocationColumn = (err: { message?: string } | null | undefined) =>
-        Boolean(err?.message?.includes("location") && err?.message?.includes("schema cache"));
-
       let appointmentId = input.id;
       if (appointmentId) {
-        let updateRes = await supabase
-          .from("appointments")
-          .update(payload)
-          .eq("id", appointmentId)
-          .select("id")
-          .single();
-        if (isMissingLocationColumn(updateRes.error)) {
-          if (input.location === "salon") {
-            throw new Error(
-              "Не удалось сохранить место проведения «В салоне»: в базе данных ещё не создана колонка location. Выполните миграцию 0004_add_appointment_location.sql в Supabase SQL Editor.",
-            );
-          }
-          const { location: _location, ...fallbackPayload } = payload;
-          updateRes = await supabase
+        unwrap(
+          await supabase
             .from("appointments")
-            .update(fallbackPayload)
+            .update(payload)
             .eq("id", appointmentId)
             .select("id")
-            .single();
-        }
-        unwrap(updateRes);
+            .single(),
+        );
         const { error } = await supabase
           .from("appointment_services")
           .delete()
           .eq("appointment_id", appointmentId);
         if (error) throw new Error(error.message);
       } else {
-        let insertRes = await supabase
-          .from("appointments")
-          .insert({ ...payload, user_id: uid })
-          .select("id")
-          .single();
-        if (isMissingLocationColumn(insertRes.error)) {
-          if (input.location === "salon") {
-            throw new Error(
-              "Не удалось сохранить место проведения «В салоне»: в базе данных ещё не создана колонка location. Выполните миграцию 0004_add_appointment_location.sql в Supabase SQL Editor.",
-            );
-          }
-          const { location: _location, ...fallbackPayload } = payload;
-          insertRes = await supabase
+        const created = unwrap(
+          await supabase
             .from("appointments")
-            .insert({ ...fallbackPayload, user_id: uid })
+            .insert({ ...payload, user_id: uid })
             .select("id")
-            .single();
-        }
-        const created = unwrap(insertRes);
+            .single(),
+        );
         appointmentId = created.id;
       }
 

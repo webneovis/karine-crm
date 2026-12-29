@@ -74,7 +74,6 @@ export type Database = {
           ends_at: string
           id: string
           legacy_status: string | null
-          location: string
           rescheduled_from_id: string | null
           starts_at: string
           status: Database["public"]["Enums"]["appointment_status"]
@@ -91,7 +90,6 @@ export type Database = {
           ends_at: string
           id?: string
           legacy_status?: string | null
-          location?: string
           rescheduled_from_id?: string | null
           starts_at: string
           status?: Database["public"]["Enums"]["appointment_status"]
@@ -107,7 +105,6 @@ export type Database = {
           ends_at?: string
           id?: string
           legacy_status?: string | null
-          location?: string
           rescheduled_from_id?: string | null
           starts_at?: string
           status?: Database["public"]["Enums"]["appointment_status"]
