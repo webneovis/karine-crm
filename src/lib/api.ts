@@ -289,6 +289,11 @@ export function useSaveAppointment() {
           .select("id")
           .single();
         if (isMissingLocationColumn(updateRes.error)) {
+          if (input.location === "salon") {
+            throw new Error(
+              "Не удалось сохранить место проведения «В салоне»: в базе данных ещё не создана колонка location. Выполните миграцию 0004_add_appointment_location.sql в Supabase SQL Editor.",
+            );
+          }
           const { location: _location, ...fallbackPayload } = payload;
           updateRes = await supabase
             .from("appointments")
@@ -310,6 +315,11 @@ export function useSaveAppointment() {
           .select("id")
           .single();
         if (isMissingLocationColumn(insertRes.error)) {
+          if (input.location === "salon") {
+            throw new Error(
+              "Не удалось сохранить место проведения «В салоне»: в базе данных ещё не создана колонка location. Выполните миграцию 0004_add_appointment_location.sql в Supabase SQL Editor.",
+            );
+          }
           const { location: _location, ...fallbackPayload } = payload;
           insertRes = await supabase
             .from("appointments")
