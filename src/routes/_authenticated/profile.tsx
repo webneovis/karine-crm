@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/PageHeader";
 import { useSignOut } from "@/hooks/useSignOut";
+import { useSession } from "@/hooks/useSession";
 import { useProfile, useUpdateProfile } from "@/lib/api";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 
 function ProfilePage() {
   const { data: profile } = useProfile();
+  const { user } = useSession();
   const update = useUpdateProfile();
   const signOut = useSignOut();
   const initializedRef = useRef(false);
@@ -37,10 +39,10 @@ function ProfilePage() {
     if (!profile) return;
     if (initializedRef.current) return;
     initializedRef.current = true;
-    setFullName(profile.full_name ?? "");
+    setFullName(profile.full_name ?? (user?.user_metadata?.["full_name"] as string | undefined) ?? "");
     setPhone(profile.phone ?? "");
     setCurrency(profile.currency);
-  }, [profile]);
+  }, [profile, user]);
 
   return (
     <div className="animate-rise max-w-lg space-y-6">
@@ -73,6 +75,10 @@ function ProfilePage() {
         <div className="space-y-2">
           <Label>Имя</Label>
           <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <Label>Email</Label>
+          <Input value={user?.email ?? ""} disabled readOnly />
         </div>
         <div className="space-y-2">
           <Label>Телефон</Label>

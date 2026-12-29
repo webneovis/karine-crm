@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,13 +29,42 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function translateAuthError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes("already registered") || lower.includes("user already exists")) {
+    return "Пользователь с таким email уже зарегистрирован";
+  }
+  if (lower.includes("invalid email") || lower.includes("unable to validate email")) {
+    return "Некорректный формат email";
+  }
+  if (lower.includes("weak_password") || (lower.includes("password") && lower.includes("6"))) {
+    return "Пароль должен содержать не менее 6 символов";
+  }
+  if (lower.includes("invalid login credentials")) {
+    return "Неверный email или пароль";
+  }
+  if (lower.includes("email not confirmed")) {
+    return "Email не подтверждён";
+  }
+  if (lower.includes("rate limit") || lower.includes("too many requests")) {
+    return "Слишком много попыток. Попробуйте позже";
+  }
+  if (lower.includes("signup is disabled")) {
+    return "Регистрация временно отключена";
+  }
+  return message;
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -52,10 +81,10 @@ function AuthPage() {
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
     if (error) {
-      toast.error("Не удалось войти", { description: error.message });
+      toast.error("Не удалось войти", { description: translateAuthError(error.message) });
       return;
     }
     toast.success("Добро пожаловать!");
@@ -63,43 +92,49 @@ function AuthPage() {
 
   const signUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName) {
+      toast.error("Не удалось создать аккаунт", { description: "Укажите, как Вас зовут" });
+      return;
+    }
+    if (!EMAIL_RE.test(trimmedEmail)) {
+      const msg = "Введите корректный email";
+      setEmailError(msg);
+      toast.error("Не удалось создать аккаунт", { description: msg });
+      return;
+    }
+    if (password.length < 6) {
+      toast.error("Не удалось создать аккаунт", {
+        description: "Пароль должен содержать не менее 6 символов",
+      });
+      return;
+    }
+
     setLoading(true);
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: trimmedEmail,
       password,
       options: {
-        emailRedirectTo: window.location.origin,
-        data: { full_name: name },
+        data: { full_name: trimmedName },
       },
     });
     setLoading(false);
     if (error) {
-      toast.error("Не удалось создать аккаунт", { description: error.message });
+      toast.error("Не удалось создать аккаунт", { description: translateAuthError(error.message) });
       return;
     }
-    if (!data.session) {
-      setSentTo(email);
-      toast.success("Проверьте почту", {
-        description: "Мы отправили письмо для подтверждения регистрации.",
-      });
+    if (data.session) {
+      toast.success("Аккаунт создан!");
+      navigate({ to: "/dashboard", replace: true });
+      return;
     }
+    toast.error("Не удалось войти автоматически", {
+      description:
+        "Сервер требует подтверждения email. Отключите «Confirm email» в настройках Supabase Auth для мгновенного входа.",
+    });
   };
-
-  if (sentTo) {
-    return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="surface max-w-sm rounded-xl p-6 text-center">
-          <h1 className="text-xl font-semibold">Подтвердите email</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Мы отправили письмо на <b>{sentTo}</b>. Перейдите по ссылке из письма, затем войдите.
-          </p>
-          <Button className="mt-5 w-full" variant="outline" onClick={() => setSentTo(null)}>
-            Вернуться ко входу
-          </Button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -151,13 +186,24 @@ function AuthPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password">Пароль</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      tabIndex={-1}
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
@@ -169,8 +215,13 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={signUp} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Имя мастера</Label>
-                  <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+                  <Label htmlFor="name">Как Вас зовут</Label>
+                  <Input
+                    id="name"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email2">Email</Label>
@@ -179,19 +230,42 @@ function AuthPage() {
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEmail(val);
+                      if (!val.trim()) {
+                        setEmailError(null);
+                      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val.trim())) {
+                        setEmailError("Введите корректный email (например, name@example.com)");
+                      } else {
+                        setEmailError(null);
+                      }
+                    }}
                   />
+                  {emailError && <p className="text-xs text-destructive">{emailError}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password2">Пароль</Label>
-                  <Input
-                    id="password2"
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+                  <div className="relative">
+                    <Input
+                      id="password2"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      tabIndex={-1}
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Не менее 6 любых символов</p>
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
