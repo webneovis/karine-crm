@@ -72,14 +72,34 @@ export function canAddCalendarAppointment(
   return dayKey >= todayKey && calendarDayKind(dayKey, workDays) === "working";
 }
 
+const DEFAULT_WORK_START_KEY = "karine_default_work_start";
+const DEFAULT_WORK_END_KEY = "karine_default_work_end";
+
+export function getDefaultWorkHours(): { start: string; end: string } {
+  if (typeof window === "undefined") {
+    return { start: "10:00", end: "19:00" };
+  }
+  return {
+    start: window.localStorage.getItem(DEFAULT_WORK_START_KEY) || "10:00",
+    end: window.localStorage.getItem(DEFAULT_WORK_END_KEY) || "19:00",
+  };
+}
+
+export function setDefaultWorkHours(start: string, end: string) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(DEFAULT_WORK_START_KEY, start);
+  window.localStorage.setItem(DEFAULT_WORK_END_KEY, end);
+}
+
 /** Toggle only this day's state, preserving any saved hours and breaks. */
 export function toggleWorkDay(day: string, workDays: WorkDay[]) {
   const saved = workDays.find((entry) => entry.day === day);
+  const defaults = getDefaultWorkHours();
   return {
     day,
     is_working: saved ? !saved.is_working : true,
-    start_time: saved?.start_time ?? "10:00",
-    end_time: saved?.end_time ?? "19:00",
+    start_time: saved?.start_time ?? defaults.start,
+    end_time: saved?.end_time ?? defaults.end,
     break_start: saved?.break_start ?? null,
     break_end: saved?.break_end ?? null,
   };

@@ -33,11 +33,34 @@ export function useProfile() {
     queryKey: ["profile"],
     queryFn: async (): Promise<Profile> => {
       const uid = await currentUserId();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const metaName = (user?.user_metadata?.["full_name"] as string | undefined)?.trim() || null;
+
       const existing = unwrap(
         await supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       );
-      if (existing) return existing;
-      return unwrap(await supabase.from("profiles").insert({ id: uid }).select("*").single());
+      if (existing) {
+        if (!existing.full_name && metaName) {
+          const updated = await supabase
+            .from("profiles")
+            .update({ full_name: metaName })
+            .eq("id", uid)
+            .select("*")
+            .single();
+          if (!updated.error && updated.data) return updated.data as Profile;
+          return { ...existing, full_name: metaName };
+        }
+        return existing;
+      }
+      return unwrap(
+        await supabase
+          .from("profiles")
+          .insert({ id: uid, full_name: metaName })
+          .select("*")
+          .single(),
+      );
     },
   });
 }
