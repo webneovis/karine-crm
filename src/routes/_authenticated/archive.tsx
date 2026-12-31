@@ -78,7 +78,7 @@ function CancellationJournal() {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
+            <div className="flex items-center justify-between gap-2 pt-1.5">
               <span className="text-xs font-medium text-muted-foreground">
                 {formatDuration(a.total_duration)}
               </span>

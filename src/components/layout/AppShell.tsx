@@ -180,11 +180,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="lg:pl-64">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden">
-                <Menu className="size-5" />
-              </Button>
-            </SheetTrigger>
             <SheetContent side="left" hideClose className="flex w-72 flex-col gap-0 px-4 py-6">
               <div className="mb-6 flex items-center justify-between px-2">
                 <SheetTitle className="text-base leading-none">
