@@ -350,9 +350,7 @@ export function WeekFeed({ days, workDays, blocks, itemsByDay, todayKey = toDayK
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                {kind !== "off" && (items.length
-                  ? <AppointmentCountBadge count={items.length} />
-                  : kind === "unscheduled" ? <span className="text-xs text-muted-foreground">Записей нет</span> : null)}
+                {kind !== "off" && items.length > 0 && <AppointmentCountBadge count={items.length} />}
                 {canAdd && (
                   <Button
                     size="icon"
@@ -379,6 +377,14 @@ export function WeekFeed({ days, workDays, blocks, itemsByDay, todayKey = toDayK
                   <CalendarOff className="size-5" />
                 </div>
                 <p className="text-sm font-medium text-foreground">В этот день записей нет</p>
+              </div>
+            )}
+            {kind === "unscheduled" && items.length === 0 && (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-4 py-6 text-center">
+                <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <CalendarOff className="size-5" />
+                </div>
+                <p className="text-sm font-medium text-foreground">График не задан</p>
               </div>
             )}
             {(kind !== "off" || items.length > 0) && <FeedEntries items={items} breaks={breaks} cur={cur} onPick={onPick} />}
