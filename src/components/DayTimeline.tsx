@@ -448,7 +448,6 @@ export function Timeline({
           })}
           {nowPos !== null && nowMin !== null && (
             <div className="pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center" style={{ top: nowPos * height }}>
-              <span className="-ml-1.5 size-3 rounded-full bg-destructive" />
               <div className="h-0.5 flex-1 bg-destructive/80" />
               <span className="ml-1 rounded bg-destructive px-1.5 py-0.5 text-[10px] font-semibold text-destructive-foreground">{minutesToTime(nowMin)}</span>
             </div>
@@ -576,7 +575,6 @@ export function WeekTimeline({
                 })}
                 {nowPos !== null && (
                   <div className="pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center" style={{ top: nowPos * height }}>
-                    <span className="size-2 rounded-full bg-destructive" />
                     <div className="h-0.5 flex-1 bg-destructive/80" />
                   </div>
                 )}
