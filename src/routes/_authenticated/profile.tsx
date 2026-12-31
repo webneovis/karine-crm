@@ -241,15 +241,16 @@ function AvatarField({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon"
+            aria-label="Удалить аватар"
+            title="Удалить аватар"
             onClick={() => {
               setStoredAvatar(profileId, null);
               toast.success("Аватар удалён");
             }}
             className="text-muted-foreground hover:text-destructive"
           >
-            <Trash2 className="mr-1.5 size-3.5" />
-            Удалить
+            <Trash2 className="size-4" />
           </Button>
         )}
       </div>
