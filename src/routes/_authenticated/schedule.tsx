@@ -3,6 +3,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Clock, Coffee, Pencil, Plus, Sofa, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { BreakDialog } from "@/components/dialogs/BreakDialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,9 +47,11 @@ const KIND_LABELS = { working: "Рабочий", off: "Выходной", unsche
 function SchedulePage() {
   const { data: workDays = [], isPending: loading, isError, refetch } = useWorkDays();
   const { data: blocks = [] } = useTimeBlocks();
+  const { data: appointments = [] } = useAppointments();
   const saveDay = useSaveWorkDay();
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState<string | null>(null);
+  const [blockedDayWarning, setBlockedDayWarning] = useState(false);
 
   const days = calendarDays(month, "month");
   const todayKey = toDayKey(new Date());
@@ -54,6 +65,10 @@ function SchedulePage() {
   };
 
   const toggleDay = (day: string) => {
+    if (calendarDayKind(day, workDays) === "working" && scheduleAppointmentIntervals(appointments, day).length > 0) {
+      setBlockedDayWarning(true);
+      return;
+    }
     saveDay.mutate(toggleWorkDay(day, workDays), {
       onError: (error) => toast.error("Не удалось сохранить день", { description: error.message }),
     });
@@ -131,6 +146,19 @@ function SchedulePage() {
           })}
         /></div>
       )}
+      <AlertDialog open={blockedDayWarning} onOpenChange={setBlockedDayWarning}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Нельзя сделать день выходным</AlertDialogTitle>
+            <AlertDialogDescription>
+              На этот день были запланированы записи, поэтому его нельзя сделать выходным!
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setBlockedDayWarning(false)}>Понятно</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
