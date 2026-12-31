@@ -77,18 +77,19 @@ function ProfilePage() {
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="icon"
             onClick={signOut}
+            aria-label="Выйти"
+            title="Выйти"
             className="text-muted-foreground hover:text-foreground"
           >
-            <LogOut className="mr-1.5 size-4" />
-            Выйти
+            <LogOut className="size-4" />
           </Button>
         }
       />
 
-      <form onSubmit={handleSave} className="space-y-5">
-        <section className="surface space-y-4 rounded-xl p-5">
+      <form onSubmit={handleSave} className="surface space-y-6 rounded-xl p-5">
+        <section className="space-y-4">
           <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
             <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <User className="size-4" />
@@ -124,7 +125,7 @@ function ProfilePage() {
           </div>
         </section>
 
-        <section className="surface space-y-4 rounded-xl p-5">
+        <section className="space-y-4 border-t border-border/60 pt-5">
           <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
             <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Briefcase className="size-4" />
@@ -176,7 +177,7 @@ function ProfilePage() {
           </div>
         </section>
 
-        <div className="flex items-center justify-end gap-3">
+        <div className="flex items-center justify-end gap-3 border-t border-border/60 pt-4">
           <Button type="submit" disabled={update.isPending} className="w-full sm:w-auto">
             <Save className="mr-2 size-4" />
             {update.isPending ? "Сохранение..." : "Сохранить изменения"}
