@@ -248,7 +248,7 @@ function CalendarPage() {
                 )}
               >
                 <span className={cn("inline-flex size-7 shrink-0 self-center items-center justify-center rounded-full text-xs font-semibold sm:size-8 sm:text-sm md:self-auto", k === todayKey && todayStatusMarkerClasses())}>{d.getDate()}</span>
-                {!appointmentsLoading && list.length > 0 && <span className="inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-primary"><CalendarDays className="size-3" />{list.length}</span>}
+                {!appointmentsLoading && list.length > 0 && <span className="inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-primary">{list.length}<CalendarDays className="size-3" /></span>}
               </button>
             );
           })}

@@ -290,8 +290,8 @@ function AppointmentCountBadge({ count, label }: { count: number; label?: string
       className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary"
       aria-label={label ?? `Записей: ${count}`}
     >
-      <CalendarDays className="size-3.5" />
       {count}
+      <CalendarDays className="size-3.5" />
     </span>
   );
 }
@@ -497,7 +497,7 @@ export function WeekTimeline({
                   </p>
                   {count > 0 && (
                     <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-px text-[10px] font-semibold text-primary" aria-label={`Записей: ${count}`}>
-                      <CalendarDays className="size-2.5" />{count}
+                      {count}<CalendarDays className="size-2.5" />
                     </span>
                   )}
                 </div>
