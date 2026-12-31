@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useUserAvatar } from "@/lib/avatar";
 import { useProfile, useSignedUrl, useUpdateProfile } from "@/lib/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationsMenu } from "@/components/NotificationsMenu";
@@ -133,7 +134,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile } = useProfile();
-  const { data: avatarUrl } = useSignedUrl(profile?.avatar_url);
+  const { data: signedAvatarUrl } = useSignedUrl(profile?.avatar_url);
+  const localAvatarUrl = useUserAvatar(profile?.id);
+  const avatarUrl = localAvatarUrl || signedAvatarUrl;
   const updateProfile = useUpdateProfile();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);

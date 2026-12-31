@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Briefcase, LogOut, Save, User } from "lucide-react";
+import { Briefcase, Camera, LogOut, Save, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PageHeader } from "@/components/PageHeader";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useSession } from "@/hooks/useSession";
-import { useProfile, useUpdateProfile } from "@/lib/api";
+import { useProfile, useSignedUrl, useUpdateProfile } from "@/lib/api";
+import { resizeAvatarImage, setStoredAvatar, useUserAvatar } from "@/lib/avatar";
 import { getDefaultWorkHours, setDefaultWorkHours, workHoursError } from "@/lib/calendar";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -71,10 +73,15 @@ function ProfilePage() {
     <div className="animate-rise max-w-xl space-y-6">
       <PageHeader
         title="Профиль"
-        description="Личные данные и рабочие настройки"
         actions={
-          <Button type="button" variant="outline" size="sm" onClick={signOut}>
-            <LogOut className="mr-2 size-4" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={signOut}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <LogOut className="mr-1.5 size-4" />
             Выйти
           </Button>
         }
@@ -93,6 +100,7 @@ function ProfilePage() {
           </div>
 
           <div className="space-y-4">
+            <AvatarField profileId={profile?.id} avatarPath={profile?.avatar_url} displayName={fullName || profile?.full_name || "Мастер"} />
             <div className="space-y-1.5">
               <Label htmlFor="profile-name">Имя</Label>
               <Input
@@ -175,6 +183,81 @@ function ProfilePage() {
           </Button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function AvatarField({
+  profileId,
+  avatarPath,
+  displayName,
+}: {
+  profileId?: string | undefined;
+  avatarPath?: string | null | undefined;
+  displayName: string;
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { data: signedAvatarUrl } = useSignedUrl(avatarPath);
+  const localAvatarUrl = useUserAvatar(profileId);
+  const avatarUrl = localAvatarUrl || signedAvatarUrl;
+  const initials = displayName.trim().slice(0, 2).toUpperCase() || "М";
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Выберите изображение");
+      return;
+    }
+    try {
+      const dataUrl = await resizeAvatarImage(file);
+      setStoredAvatar(profileId, dataUrl);
+      toast.success("Аватар обновлён");
+    } catch {
+      toast.error("Не удалось загрузить фото");
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-4">
+      <Avatar className="size-16 border border-border">
+        {avatarUrl ? <AvatarImage src={avatarUrl} className="object-cover" /> : null}
+        <AvatarFallback className="bg-secondary text-base font-semibold">{initials}</AvatarFallback>
+      </Avatar>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Camera className="mr-1.5 size-3.5" />
+          {avatarUrl ? "Изменить фото" : "Загрузить фото"}
+        </Button>
+        {localAvatarUrl && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setStoredAvatar(profileId, null);
+              toast.success("Аватар удалён");
+            }}
+            className="text-muted-foreground hover:text-destructive"
+          >
+            <Trash2 className="mr-1.5 size-3.5" />
+            Удалить
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
