@@ -21,10 +21,11 @@ export function BreakDialog({ day, block, workStart, workEnd, others, appointmen
   const update = useUpdateTimeBlock();
   const [draft, setDraft] = useState({ start: block?.start_time.slice(0, 5) ?? "", end: block?.end_time.slice(0, 5) ?? "", title: block?.title ?? "" });
   const [submitted, setSubmitted] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const error = breakTimeError(draft.start, draft.end, workStart, workEnd, others, appointments);
-  const visibleError = saveError ?? (submitted || (draft.start && draft.end) ? error : null);
   const pending = save.isPending || update.isPending;
+  const visibleError = pending || closing ? null : (saveError ?? (submitted || (draft.start && draft.end) ? error : null));
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-md">
       <DialogHeader className="text-left">
@@ -36,10 +37,11 @@ export function BreakDialog({ day, block, workStart, workEnd, others, appointmen
         setSubmitted(true);
         setSaveError(null);
         if (error || pending) return;
-        const input = { day, start_time: draft.start, end_time: draft.end, title: draft.title.trim() || null };
+        const input = { day, start_time: draft.start, end_time: draft.end, title: draft.title.trim() || "Перерыв" };
         try {
           if (block) await update.mutateAsync({ ...input, id: block.id });
           else await save.mutateAsync(input);
+          setClosing(true);
           toast.success(block ? "Перерыв сохранён" : "Перерыв добавлен");
           onClose();
         } catch (err) {
