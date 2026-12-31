@@ -303,8 +303,11 @@ export function DayFeed({ items, breaks, cur, onPick, countLabel }: {
   return (
     <div className="surface rounded-xl p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        {items.length === 0 ? <p className="text-sm text-muted-foreground">Записей нет</p> : <span />}
-        {countLabel && <AppointmentCountBadge count={items.length} label={countLabel} />}
+        <span />
+        <div className="flex items-center gap-2">
+          {items.length === 0 && <p className="text-sm text-muted-foreground">Записей нет</p>}
+          {countLabel && <AppointmentCountBadge count={items.length} label={countLabel} />}
+        </div>
       </div>
       <FeedEntries items={items} breaks={breaks} cur={cur} onPick={onPick} />
     </div>
@@ -389,8 +392,11 @@ export function Timeline({
     <div className="surface rounded-xl p-4 sm:p-5">
       {(items.length === 0 || countLabel) && (
         <div className="mb-3 flex items-center justify-between gap-2">
-          {items.length === 0 ? <p className="text-sm text-muted-foreground">Записей нет</p> : <span />}
-          {countLabel && <AppointmentCountBadge count={items.length} label={countLabel} />}
+          <span />
+          <div className="flex items-center gap-2">
+            {items.length === 0 && <p className="text-sm text-muted-foreground">Записей нет</p>}
+            {countLabel && <AppointmentCountBadge count={items.length} label={countLabel} />}
+          </div>
         </div>
       )}
       <div className="relative flex" style={{ height }}>

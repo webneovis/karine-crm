@@ -60,7 +60,7 @@ function CalendarPage() {
     if (scheduleLoading) return "Загрузка графика…";
     if (scheduleError) return "График недоступен";
     const entry = workDays.find((workDay) => workDay.day === toDayKey(d));
-    return entry?.is_working ? `Рабочий день · ${entry.start_time.slice(0, 5)}–${entry.end_time.slice(0, 5)}` : kindLabels[dayKind(d)];
+    return entry?.is_working ? `Рабочий · ${entry.start_time.slice(0, 5)}–${entry.end_time.slice(0, 5)}` : kindLabels[dayKind(d)];
   };
   const shift = (direction: number) => { setDate(moveCalendar(date, view, direction)); setSelected(null); };
   const editAppointment = (appointment: AppointmentFull) => { setEditing(appointment); setDefaultStart(undefined); setOpen(true); };
