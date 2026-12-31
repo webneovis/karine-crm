@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Sofa } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PageHeader } from "@/components/PageHeader";
@@ -135,9 +135,18 @@ function CalendarPage() {
           </>
         ) : (
           <>
-            <p className="mb-3 rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-              {kind === "off" ? "В этот день выходной" : "График на этот день не задан"}
-            </p>
+            {kind === "off" ? (
+              <div className="mb-3 flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-4 py-6 text-center">
+                <div className="flex size-10 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+                  <Sofa className="size-5" />
+                </div>
+                <p className="text-sm font-medium text-foreground">В этот день ты отдыхаешь</p>
+              </div>
+            ) : (
+              <p className="mb-3 rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                График на этот день не задан
+              </p>
+            )}
             {items.length > 0 && appointmentList(d)}
           </>
         )}

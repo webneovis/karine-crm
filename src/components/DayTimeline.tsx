@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Coffee, Plus } from "lucide-react";
+import { CalendarDays, Clock, Coffee, Plus, Sofa } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AppointmentStatusBadge } from "@/components/AppointmentStatusBadge";
@@ -359,7 +359,14 @@ export function WeekFeed({ days, workDays, blocks, itemsByDay, todayKey = toDayK
                 )}
               </div>
             </div>
-            {kind === "off" && <p className="rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">В этот день выходной</p>}
+            {kind === "off" && (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-4 py-6 text-center">
+                <div className="flex size-10 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+                  <Sofa className="size-5" />
+                </div>
+                <p className="text-sm font-medium text-foreground">В этот день ты отдыхаешь</p>
+              </div>
+            )}
             {(kind !== "off" || items.length > 0) && <FeedEntries items={items} breaks={breaks} cur={cur} onPick={onPick} />}
           </section>
         );

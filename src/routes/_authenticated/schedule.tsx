@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Clock, Coffee, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Coffee, Pencil, Plus, Sofa, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { BreakDialog } from "@/components/dialogs/BreakDialog";
 import { toast } from "sonner";
@@ -156,7 +156,14 @@ function DayPanel({
         <h2 className="flex min-w-0 items-center gap-1.5 text-base font-semibold capitalize sm:text-lg"><span className="shrink-0"><DayStatusIndicator kind={kind} /></span><span className="min-w-0">{title}</span></h2>
         <span className="shrink-0 text-xs text-muted-foreground sm:text-sm">{KIND_LABELS[kind]}</span>
       </div>
-      {kind === "off" && <p className="rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">В этот день выходной</p>}
+      {kind === "off" && (
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-4 py-6 text-center">
+          <div className="flex size-10 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+            <Sofa className="size-5" />
+          </div>
+          <p className="text-sm font-medium text-foreground">В этот день ты отдыхаешь</p>
+        </div>
+      )}
       {kind === "unscheduled" && <p className="rounded-lg bg-muted/40 px-4 py-3 text-sm text-muted-foreground">Статус дня не задан. Переключите тоггл в ячейке дня, чтобы сделать его рабочим или выходным.</p>}
       {kind === "working" && workDay && <WorkingDaySettings workDay={workDay} blocks={blocks} onSaveHours={onSaveHours} />}
     </section>
