@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Coffee, Plus, Sofa } from "lucide-react";
+import { CalendarDays, CalendarOff, Clock, Coffee, Plus, Sofa } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AppointmentStatusBadge } from "@/components/AppointmentStatusBadge";
@@ -302,13 +302,19 @@ export function DayFeed({ items, breaks, cur, onPick, countLabel }: {
 }) {
   return (
     <div className="surface rounded-xl p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <span />
-        <div className="flex items-center gap-2">
-          {items.length === 0 && <p className="text-sm text-muted-foreground">Записей нет</p>}
-          {countLabel && <AppointmentCountBadge count={items.length} label={countLabel} />}
+      {countLabel && (
+        <div className="mb-3 flex items-center justify-end gap-2">
+          <AppointmentCountBadge count={items.length} label={countLabel} />
         </div>
-      </div>
+      )}
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-4 py-6 text-center">
+          <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <CalendarOff className="size-5" />
+          </div>
+          <p className="text-sm font-medium text-foreground">В этот день записей нет</p>
+        </div>
+      ) : null}
       <FeedEntries items={items} breaks={breaks} cur={cur} onPick={onPick} />
     </div>
   );
@@ -346,7 +352,7 @@ export function WeekFeed({ days, workDays, blocks, itemsByDay, todayKey = toDayK
               <div className="flex items-center gap-2">
                 {kind !== "off" && (items.length
                   ? <AppointmentCountBadge count={items.length} />
-                  : <span className="text-xs text-muted-foreground">Записей нет</span>)}
+                  : kind === "unscheduled" ? <span className="text-xs text-muted-foreground">Записей нет</span> : null)}
                 {canAdd && (
                   <Button
                     size="icon"
@@ -365,6 +371,14 @@ export function WeekFeed({ days, workDays, blocks, itemsByDay, todayKey = toDayK
                   <Sofa className="size-5" />
                 </div>
                 <p className="text-sm font-medium text-foreground">В этот день ты отдыхаешь</p>
+              </div>
+            )}
+            {kind === "working" && items.length === 0 && (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-4 py-6 text-center">
+                <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <CalendarOff className="size-5" />
+                </div>
+                <p className="text-sm font-medium text-foreground">В этот день записей нет</p>
               </div>
             )}
             {(kind !== "off" || items.length > 0) && <FeedEntries items={items} breaks={breaks} cur={cur} onPick={onPick} />}
