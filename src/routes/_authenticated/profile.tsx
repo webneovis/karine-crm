@@ -90,14 +90,11 @@ function ProfilePage() {
 
       <form onSubmit={handleSave} className="surface space-y-6 rounded-xl p-5">
         <section className="space-y-4">
-          <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5">
             <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <User className="size-4" />
             </div>
-            <div>
-              <h2 className="text-sm font-semibold leading-none">Личные данные</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Имя мастера и электронная почта</p>
-            </div>
+            <h2 className="text-sm font-semibold leading-none">Персональные данные</h2>
           </div>
 
           <div className="space-y-4">
@@ -125,15 +122,12 @@ function ProfilePage() {
           </div>
         </section>
 
-        <section className="space-y-4 border-t border-border/60 pt-5">
-          <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
+        <section className="space-y-4 border-t border-border/80 pt-6">
+          <div className="flex items-center gap-2.5">
             <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Briefcase className="size-4" />
             </div>
-            <div>
-              <h2 className="text-sm font-semibold leading-none">Рабочие настройки</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Валюта расчётов и график по умолчанию</p>
-            </div>
+            <h2 className="text-sm font-semibold leading-none">Рабочие настройки</h2>
           </div>
 
           <div className="space-y-4">
