@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Clock, Plus, Sofa } from "lucide-react";
+import { CalendarOff, ChevronRight, Clock, Plus, Sofa } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ClientAvatar } from "@/components/ClientAvatar";
 import { AppointmentDialog } from "@/components/dialogs/AppointmentDialog";
@@ -179,8 +179,11 @@ function Dashboard() {
           <p className="text-sm text-muted-foreground">Наберись сил — впереди новые клиенты</p>
         </div>
       ) : kind === "unscheduled" || !schedule ? (
-        <div className="surface rounded-xl px-6 py-16 text-center text-sm text-muted-foreground">
-          {isSelectedToday ? "График на сегодня не задан." : "График на этот день не задан."} Укажите рабочие часы в разделе «График».
+        <div className="surface flex flex-col items-center justify-center gap-4 rounded-xl px-6 py-24 text-center">
+          <div className="flex size-20 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <CalendarOff className="size-9" />
+          </div>
+          <p className="text-2xl font-semibold tracking-tight">График на этот день не задан</p>
         </div>
       ) : (
         <>
