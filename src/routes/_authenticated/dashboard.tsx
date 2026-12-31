@@ -176,14 +176,13 @@ function Dashboard() {
             <Sofa className="size-9" />
           </div>
           <p className="text-2xl font-semibold tracking-tight">{isSelectedToday ? "Сегодня ты отдыхаешь" : "В этот день ты отдыхаешь"}</p>
-          <p className="text-sm text-muted-foreground">Наберись сил — впереди новые клиенты</p>
         </div>
       ) : kind === "unscheduled" || !schedule ? (
         <div className="surface flex flex-col items-center justify-center gap-4 rounded-xl px-6 py-24 text-center">
           <div className="flex size-20 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <CalendarOff className="size-9" />
           </div>
-          <p className="text-2xl font-semibold tracking-tight">График на этот день не задан</p>
+          <p className="text-2xl font-semibold tracking-tight">График не задан</p>
         </div>
       ) : (
         <>
