@@ -172,7 +172,7 @@ function Dashboard() {
       })()}
       {isLoading ? null : kind === "off" ? (
         <div className="surface flex flex-col items-center justify-center gap-4 rounded-xl px-6 py-24 text-center">
-          <div className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <div className="flex size-20 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <Sofa className="size-9" />
           </div>
           <p className="text-2xl font-semibold tracking-tight">{isSelectedToday ? "Сегодня ты отдыхаешь" : "В этот день ты отдыхаешь"}</p>
