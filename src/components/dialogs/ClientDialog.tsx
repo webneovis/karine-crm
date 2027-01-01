@@ -21,7 +21,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ClientAvatar } from "@/components/ClientAvatar";
-import { uploadImage, useSaveClient } from "@/lib/api";
+import { uploadImage, useClients, useSaveClient } from "@/lib/api";
+import {
+  CLIENT_NAME_DUPLICATE_MESSAGE,
+  CLIENT_PHONE_DUPLICATE_MESSAGE,
+  hasDuplicateClientName,
+  hasDuplicateClientPhone,
+  isClientPhoneDuplicateError,
+} from "@/lib/client-validation";
 import { LASH_LABELS, type Client, type LashType } from "@/lib/types";
 
 const EMPTY = {
@@ -46,12 +53,17 @@ export function ClientDialog({
   client?: Client | null;
 }) {
   const save = useSaveClient();
+  const { data: clients = [] } = useClients();
   const [form, setForm] = useState(EMPTY);
+  const [nameError, setNameError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    setNameError("");
+    setPhoneError("");
     if (client) {
       setForm({
         first_name: client.first_name,
@@ -82,20 +94,37 @@ export function ClientDialog({
   };
 
   const submit = async () => {
-    if (!form.first_name.trim()) {
+    const firstName = form.first_name.trim();
+    const lastName = form.last_name.trim();
+    const phone = form.phone.trim();
+    if (!firstName) {
       toast.error("Укажите имя клиента");
       return;
     }
-    if (!form.phone.trim()) {
+    if (!phone) {
       toast.error("Укажите номер телефона");
       return;
+    }
+    if (!client) {
+      const duplicateName = hasDuplicateClientName(clients, firstName, lastName)
+        ? CLIENT_NAME_DUPLICATE_MESSAGE
+        : "";
+      const duplicatePhone = hasDuplicateClientPhone(clients, phone)
+        ? CLIENT_PHONE_DUPLICATE_MESSAGE
+        : "";
+      setNameError(duplicateName);
+      setPhoneError(duplicatePhone);
+      if (duplicateName || duplicatePhone) {
+        toast.error(duplicateName || duplicatePhone, { id: "client-validation" });
+        return;
+      }
     }
     try {
       await save.mutateAsync({
         ...(client?.id ? { id: client.id } : {}),
-        first_name: form.first_name.trim(),
-        last_name: form.last_name.trim() || null,
-        phone: form.phone.trim(),
+        first_name: firstName,
+        last_name: lastName || null,
+        phone,
         instagram: form.instagram.trim() || null,
         // Retain legacy contact data; Telegram is no longer editable or actionable.
         telegram: client?.telegram ?? null,
@@ -108,6 +137,11 @@ export function ClientDialog({
       toast.success(client ? "Клиент обновлён" : "Клиент добавлен");
       onOpenChange(false);
     } catch (e) {
+      if (isClientPhoneDuplicateError(e)) {
+        setPhoneError(CLIENT_PHONE_DUPLICATE_MESSAGE);
+        toast.error(CLIENT_PHONE_DUPLICATE_MESSAGE, { id: "client-validation" });
+        return;
+      }
       toast.error("Не удалось сохранить", { description: (e as Error).message });
     }
   };
@@ -166,26 +200,46 @@ export function ClientDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Имя *</Label>
+              <Label htmlFor="client-first-name">Имя *</Label>
               <Input
+                id="client-first-name"
                 value={form.first_name}
-                onChange={(e) => setForm((f) => ({ ...f, first_name: e.target.value }))}
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? "client-name-error" : undefined}
+                onChange={(e) => {
+                  setNameError("");
+                  setForm((f) => ({ ...f, first_name: e.target.value }));
+                }}
               />
             </div>
             <div className="space-y-2">
-              <Label>Фамилия</Label>
+              <Label htmlFor="client-last-name">Фамилия</Label>
               <Input
+                id="client-last-name"
                 value={form.last_name}
-                onChange={(e) => setForm((f) => ({ ...f, last_name: e.target.value }))}
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? "client-name-error" : undefined}
+                onChange={(e) => {
+                  setNameError("");
+                  setForm((f) => ({ ...f, last_name: e.target.value }));
+                }}
               />
+              {nameError && <p id="client-name-error" role="alert" className="text-sm text-destructive">{nameError}</p>}
             </div>
             <div className="space-y-2">
-              <Label>Телефон *</Label>
+              <Label htmlFor="client-phone">Телефон *</Label>
               <Input
+                id="client-phone"
                 value={form.phone}
                 placeholder="+380…"
-                onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                aria-invalid={Boolean(phoneError)}
+                aria-describedby={phoneError ? "client-phone-error" : undefined}
+                onChange={(e) => {
+                  setPhoneError("");
+                  setForm((f) => ({ ...f, phone: e.target.value }));
+                }}
               />
+              {phoneError && <p id="client-phone-error" role="alert" className="text-sm text-destructive">{phoneError}</p>}
             </div>
             <div className="space-y-2">
               <Label>День рождения</Label>

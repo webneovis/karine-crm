@@ -25,3 +25,7 @@ export function phoneContact(value: string | null | undefined) {
   if (!/^\+?\d+$/.test(number)) return null;
   return { label, href: `tel:${number}` };
 }
+/** Compare the same phone number regardless of spaces, punctuation or a leading plus. */
+export function phoneComparisonKey(value: string | null | undefined) {
+  return value?.replace(/\D/g, "") ?? "";
+}

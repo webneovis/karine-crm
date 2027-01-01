@@ -93,6 +93,8 @@ function ClientPage() {
             description="Все записи клиента также будут удалены."
             destructive
             confirmLabel="Удалить"
+            footerClassName="grid grid-cols-2 gap-3 sm:flex sm:gap-0"
+            cancelClassName="mt-0"
             onConfirm={async () => {
               await del.mutateAsync(client.id);
               toast.success("Клиент удалён");

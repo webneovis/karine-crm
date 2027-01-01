@@ -101,3 +101,7 @@
 - [x] Use the call button's brand styling for all contact actions and lighten back navigation.
 - [x] Check official Telegram deep-link limitations; remove its unsupported UI and retain saved legacy values.
 - [x] Verify authenticated layouts, contact destinations, save/readback and return navigation across screen sizes.
+# Client duplicate validation and deletion dialog
+- [x] Reject duplicate full names and phones when creating clients, with Russian duplicate-phone errors.
+- [x] Keep client deletion confirmation buttons side by side on smartphones.
+- [x] Verify duplicate validation and the deletion dialog in the signed-in browser.

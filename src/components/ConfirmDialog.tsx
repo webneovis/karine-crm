@@ -16,6 +16,8 @@ export function ConfirmDialog({
   description,
   confirmLabel = "Подтвердить",
   destructive,
+  footerClassName,
+  cancelClassName,
   onConfirm,
 }: {
   trigger: ReactNode;
@@ -23,6 +25,8 @@ export function ConfirmDialog({
   description: string;
   confirmLabel?: string;
   destructive?: boolean;
+  footerClassName?: string;
+  cancelClassName?: string;
   onConfirm: () => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -36,8 +40,8 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
+        <AlertDialogFooter className={footerClassName}>
+          <AlertDialogCancel className={cancelClassName}>Отмена</AlertDialogCancel>
           <AlertDialogAction
             className={destructive ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}
             onClick={async () => {
