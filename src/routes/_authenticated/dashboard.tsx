@@ -105,14 +105,14 @@ function Dashboard() {
           })}
           </div>
           {isUpcomingWorkDay && !appointmentsLoading && (
-            <dl aria-label="Записи выбранного дня" className="mt-3 grid grid-cols-2 border-t border-border pt-3 pb-1 sm:mt-4 sm:pt-4 sm:pb-2">
+            <dl aria-label="Записи выбранного дня" className="mt-3 grid grid-cols-2 pt-3 pb-1 sm:mt-4 sm:pt-4 sm:pb-2">
               <div className="flex min-w-0 flex-col items-center gap-1 border-r border-border px-2">
                 <dt className="text-xs text-muted-foreground sm:text-sm">Запланированы</dt>
-                <dd className="order-first text-2xl font-semibold leading-none text-primary tabular-nums sm:text-3xl">{counts.planned}</dd>
+                <dd className="order-first text-2xl font-semibold leading-none text-muted-foreground tabular-nums sm:text-3xl">{counts.planned}</dd>
               </div>
               <div className="flex min-w-0 flex-col items-center gap-1 px-2">
                 <dt className="text-xs text-muted-foreground sm:text-sm">Завершены</dt>
-                <dd className="order-first text-2xl font-semibold leading-none text-primary tabular-nums sm:text-3xl">{counts.completed}</dd>
+                <dd className="order-first text-2xl font-semibold leading-none text-muted-foreground tabular-nums sm:text-3xl">{counts.completed}</dd>
               </div>
             </dl>
           )}
