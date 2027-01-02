@@ -201,10 +201,6 @@ function AuthPage() {
           <h1 className="text-2xl font-semibold tracking-tight">
             {tab === "signup" ? "Регистрация" : "Вход в кабинет"}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Управляйте записями и клиентами в одном месте
-          </p>
-
           <Tabs
             value={tab}
             onValueChange={(v) => setTab(v as "signin" | "signup")}
