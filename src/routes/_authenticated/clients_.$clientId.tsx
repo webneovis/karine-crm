@@ -17,9 +17,9 @@ import { LASH_LABELS } from "@/lib/types";
 export const Route = createFileRoute("/_authenticated/clients_/$clientId")({
   head: () => ({ meta: [
     { title: "Карточка клиента — Karine CRM" },
-    { name: "description", content: "Подробная информация о клиенте и история визитов." },
+    { name: "description", content: "Подробная информация о клиенте и история записей." },
     { property: "og:title", content: "Карточка клиента — Karine CRM" },
-    { property: "og:description", content: "Подробная информация о клиенте и история визитов." },
+    { property: "og:description", content: "Подробная информация о клиенте и история записей." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -128,14 +128,14 @@ function ClientPage() {
       <Tabs defaultValue="details">
         <TabsList className="mb-4 grid w-full grid-cols-2 sm:w-auto sm:inline-grid">
           <TabsTrigger value="details">Детали клиента</TabsTrigger>
-          <TabsTrigger value="visits">Детали визитов</TabsTrigger>
+          <TabsTrigger value="visits">История записей</TabsTrigger>
         </TabsList>
 
         <TabsContent value="details" className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Stat label="Визитов" value={String(stats.visits)} />
+            <Stat label="Записей" value={String(stats.visits)} />
             <Stat label="Потрачено" value={formatMoney(stats.spent, cur)} />
-            <Stat label="Последний визит" value={stats.last ? formatDate(stats.last) : "Визитов пока нет"} />
+            <Stat label="Последняя запись" value={stats.last ? formatDate(stats.last) : "Записей пока нет"} />
           </div>
           {(client.birthday || client.lash_type || client.notes) && (
             <div className="surface space-y-3 rounded-xl p-4">
@@ -155,7 +155,7 @@ function ClientPage() {
           {history.length === 0 ? (
             <div className="surface flex flex-col items-center rounded-xl p-8 text-center text-muted-foreground">
               <CalendarX2 className="mb-2 size-8 opacity-60" />
-              <p className="text-sm">История визитов пока пуста</p>
+              <p className="text-sm">История записей пока пуста</p>
             </div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">

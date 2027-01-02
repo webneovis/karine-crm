@@ -105,3 +105,8 @@
 - [x] Reject duplicate full names and phones when creating clients, with Russian duplicate-phone errors.
 - [x] Keep client deletion confirmation buttons side by side on smartphones.
 - [x] Verify duplicate validation and the deletion dialog in the signed-in browser.
+
+# Client appointment history
+- [x] Count all client appointments, sum only completed spending, and show the latest appointment date.
+- [x] Rename the visits tab to appointment history and include the latest 10 planned and other appointments.
+- [ ] Verify the updated statistics and history in the signed-in client profile.
